@@ -1,0 +1,12 @@
+# Raynux Server (Debian base). The server setup itself (SSH, ufw,
+# unattended-upgrades, sysctl hardening) is defined by the raynux-server
+# package (packages/debian/control). Recommends are off (auto/config).
+raynux-server
+sudo
+locales
+
+# Live/rescue session. The Debian installer removes these from the
+# installed system (live-build lists them in filesystem.packages-remove).
+live-boot
+live-config
+live-config-systemd

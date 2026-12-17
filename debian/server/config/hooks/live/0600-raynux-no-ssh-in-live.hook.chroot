@@ -1,0 +1,6 @@
+#!/bin/sh
+# Raynux Server: do not start sshd in the live/rescue session (its live user
+# has a well-known password). The preseed re-enables ssh.service on the
+# installed system (late_command).
+set -e
+systemctl disable ssh.service

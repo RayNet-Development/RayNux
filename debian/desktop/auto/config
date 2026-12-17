@@ -3,6 +3,11 @@
 # Run through debian/build.sh, which assembles the config tree first.
 set -e
 
+# Firmware: Calamares copies the live image as-is, so firmware must be in it.
+# live-build's --firmware-chroot would install every non-free-firmware
+# package (including e.g. astronomy camera drivers), so it is off and a
+# curated list lives in config/package-lists/raynux-firmware.list.chroot.
+
 lb config noauto \
     --distribution trixie \
     --architectures amd64 \
@@ -15,6 +20,8 @@ lb config noauto \
     --security true \
     --updates true \
     --apt-recommends false \
+    --firmware-chroot false \
+    --firmware-binary false \
     --binary-image iso-hybrid \
     --bootloaders "grub-pc grub-efi" \
     --debian-installer none \

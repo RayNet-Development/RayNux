@@ -29,9 +29,20 @@ mkdir -p "$WORK"
 cp -a "$ROOT/debian/common/." "$WORK/"
 cp -a "$ROOT/debian/$EDITION/." "$WORK/"
 
-# Local Raynux packages become an apt repository inside the build chroot.
+# live-build installs every .deb in packages.chroot, so copy only the
+# Raynux packages that belong in this edition. The opt-in packages
+# (raynux-flatpak, raynux-snap, raynux-wallpapers-extra) are never put in an
+# image.
+case "$EDITION" in
+    desktop) PKGS=(raynux-common raynux-branding raynux-desktop-kde raynux-calamares-config) ;;
+    server)  PKGS=(raynux-common raynux-server) ;;
+esac
 mkdir -p "$WORK/config/packages.chroot"
-cp "$DEBS"/raynux-*.deb "$WORK/config/packages.chroot/"
+for pkg in "${PKGS[@]}"; do
+    debs=("$DEBS/${pkg}"_*.deb)
+    [[ -e "${debs[0]}" ]] || { echo "missing $pkg in $DEBS" >&2; exit 1; }
+    cp "${debs[@]}" "$WORK/config/packages.chroot/"
+done
 
 cd "$WORK"
 lb clean --purge >/dev/null 2>&1 || true
