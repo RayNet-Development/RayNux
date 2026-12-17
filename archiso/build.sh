@@ -20,5 +20,11 @@ rm -rf "$WORK"
 mkdir -p "$PROFILE" "$OUT"
 cp -a "$ROOT/archiso/raynux-desktop/." "$PROFILE/"
 sed -i "s|@RAYNUX_REPO@|$REPO|" "$PROFILE/pacman.conf"
+# Font for the graphical GRUB menu (UEFI), from the host's grub package.
+if [[ -r /usr/share/grub/unicode.pf2 ]]; then
+    cp /usr/share/grub/unicode.pf2 "$PROFILE/grub/"
+else
+    echo "warning: /usr/share/grub/unicode.pf2 not found; UEFI menu falls back to GRUB's built-in font" >&2
+fi
 
 mkarchiso -v -r -w "$WORK/work" -o "$OUT" "$PROFILE"

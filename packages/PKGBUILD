@@ -40,7 +40,7 @@ package_raynux-branding() {
     depends=(hicolor-icon-theme)
     _install branding
     install -Dm644 "$startdir/arch/raynux-plymouth-theme.hook" \
-        "$pkgdir/usr/share/libalpm/hooks/raynux-plymouth-theme.hook"
+        "$pkgdir/usr/share/libalpm/hooks/80-raynux-plymouth-theme.hook"
     install -Dm755 "$startdir/arch/raynux-plymouth-theme" \
         "$pkgdir/usr/share/libalpm/scripts/raynux-plymouth-theme"
 }

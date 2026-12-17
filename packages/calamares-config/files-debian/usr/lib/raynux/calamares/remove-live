@@ -29,7 +29,9 @@ if (( ${#installed[@]} )); then
 fi
 apt-get autoremove --purge -y
 
-# Offline package sets used by bootloader-prep.
+# Offline package sets used by bootloader-prep, and the live-config step
+# from debian/desktop/config/includes.chroot.
 rm -rf /usr/share/raynux/bootloader-pool
+rm -f /usr/lib/live/config/0086-raynux-sddm-session
 
 echo "remove-live: done"

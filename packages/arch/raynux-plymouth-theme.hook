@@ -1,3 +1,5 @@
+# Named 80-* so it runs before 90-mkinitcpio-install.hook (hooks run in
+# filename order): the initramfs must be built with the Raynux theme.
 [Trigger]
 Type = Path
 Operation = Install

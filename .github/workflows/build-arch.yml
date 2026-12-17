@@ -28,7 +28,7 @@ jobs:
         run: |
           docker run --rm --privileged -v "$PWD:/src" -w /src archlinux:latest bash -c '
             set -e
-            pacman -Syu --noconfirm --needed archiso base-devel git sudo
+            pacman -Syu --noconfirm --needed archiso base-devel git sudo grub
             tools/build-arch-repo.sh
             WORK=/tmp/archiso archiso/build.sh
           '

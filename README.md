@@ -155,7 +155,7 @@ The ISO is written to `out/iso/`.
 
 ```bash
 docker run --rm --privileged -v "$PWD:/src" -w /src archlinux:latest bash -c '
-  pacman -Syu --noconfirm --needed archiso base-devel git sudo
+  pacman -Syu --noconfirm --needed archiso base-devel git sudo grub
   tools/build-arch-repo.sh          # raynux-*, calamares, snapd -> out/arch-repo/
   WORK=/tmp/archiso archiso/build.sh
 '

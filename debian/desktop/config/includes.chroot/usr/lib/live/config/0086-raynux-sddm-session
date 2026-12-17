@@ -1,0 +1,14 @@
+#!/bin/sh
+# Raynux live session: autologin into Plasma (Wayland).
+#
+# live-config's 0085-sddm writes /etc/sddm.conf with the session taken from
+# x-session-manager, which only knows X11 sessions; on Raynux that leaves
+# "Session=" empty and SDDM does not log in. Runs right after it, on the
+# live system only (the installer removes this file).
+[ -f /etc/sddm.conf ] || exit 0
+grep -q '^\[Autologin\]' /etc/sddm.conf || exit 0
+if grep -q '^Session=' /etc/sddm.conf; then
+    sed -i 's/^Session=.*/Session=plasma.desktop/' /etc/sddm.conf
+else
+    sed -i '/^\[Autologin\]/a Session=plasma.desktop' /etc/sddm.conf
+fi
