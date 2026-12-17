@@ -9,6 +9,9 @@ raynux-desktop-kde
 live-boot
 live-config
 live-config-systemd
+# live-config creates the live user with user-setup (only a Recommends of
+# live-config, so it must be listed with --apt-recommends false).
+user-setup
 calamares
 raynux-calamares-config
 
