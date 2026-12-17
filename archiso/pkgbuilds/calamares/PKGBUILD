@@ -1,0 +1,63 @@
+# Calamares for the Raynux Arch live image.
+# Calamares is not in the official Arch repositories. This builds the
+# upstream tagged release (https://codeberg.org/Calamares/calamares); it is
+# based on the AUR "calamares" PKGBUILD. Only the Raynux live ISO ships it,
+# and the installer removes it from the installed system.
+
+pkgname=calamares
+pkgver=3.4.2
+pkgrel=1
+pkgdesc="Distribution-independent installer framework"
+arch=(x86_64)
+url="https://codeberg.org/Calamares/calamares"
+license=(GPL-3.0-or-later)
+depends=(
+    kcoreaddons
+    kpmcore
+    libpwquality
+    polkit
+    python
+    qt6-declarative
+    qt6-svg
+    rsync
+    yaml-cpp
+)
+makedepends=(
+    extra-cmake-modules
+    libglvnd
+    ninja
+    qt6-tools
+    qt6-translations
+)
+source=("$pkgname-$pkgver.tar.gz::$url/releases/download/v$pkgver/$pkgname-$pkgver.tar.gz")
+# Checksum taken from the AUR calamares PKGBUILD for 3.4.2.
+sha256sums=('733bbbb00dc9f84874bd5c22960952f317ea2537565431179fa2152b2fbfdccc')
+
+build() {
+    # Modules Raynux does not use: Debian-only initramfs-tools modules,
+    # dracut, OpenRC, demos and the netinstall/package chooser.
+    local _skip_modules=(
+        dracut dracutlukscfg
+        dummycpp dummyprocess dummypython dummypythonqt
+        initramfs initramfscfg
+        interactiveterminal
+        netinstall packagechooser packagechooserq
+        services-openrc openrcdmcryptcfg
+        tracking
+    )
+    cmake -B build -S "$pkgname-$pkgver" -G Ninja \
+        -DCMAKE_BUILD_TYPE=Release \
+        -DCMAKE_INSTALL_PREFIX=/usr \
+        -DCMAKE_INSTALL_LIBDIR=lib \
+        -DWITH_QT6=ON \
+        -DWITH_PYTHON=ON \
+        -DINSTALL_CONFIG=OFF \
+        -DSKIP_MODULES="${_skip_modules[*]}" \
+        -DBUILD_TESTING=OFF \
+        -Wno-dev
+    cmake --build build
+}
+
+package() {
+    DESTDIR="$pkgdir" cmake --install build
+}

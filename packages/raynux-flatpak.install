@@ -1,0 +1,5 @@
+# shellcheck shell=bash
+post_install() {
+    flatpak remote-add --system --if-not-exists flathub /usr/share/raynux/flathub.flatpakrepo \
+        || echo "raynux-flatpak: could not add Flathub; run: flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo"
+}

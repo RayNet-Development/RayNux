@@ -4,6 +4,10 @@
 if [ "$(id -u)" -eq 0 ]; then
     exec calamares "$@"
 fi
+# Live sessions allow passwordless sudo; use it when available.
+if sudo -n true 2>/dev/null; then
+    exec sudo -E calamares "$@"
+fi
 exec pkexec env DISPLAY="$DISPLAY" WAYLAND_DISPLAY="$WAYLAND_DISPLAY" \
     XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" XAUTHORITY="$XAUTHORITY" \
     QT_QPA_PLATFORM="${QT_QPA_PLATFORM:-}" calamares "$@"

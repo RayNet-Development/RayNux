@@ -1,0 +1,30 @@
+#!/bin/bash
+# Raynux live session setup, run at every live boot (raynux-live-setup.service).
+# Creates the passwordless "live" user and SDDM autologin. Everything is
+# written to the live overlay at runtime, never into the squashfs, so none of
+# it reaches the installed system.
+set -euo pipefail
+
+if ! id live >/dev/null 2>&1; then
+    useradd -m -G wheel,audio,video -s /bin/bash -c "Live User" live
+    passwd -d live >/dev/null
+fi
+
+install -Dm440 /dev/stdin /etc/sudoers.d/10-raynux-live <<'SUDO'
+live ALL=(ALL) NOPASSWD: ALL
+SUDO
+
+install -Dm644 /dev/stdin /etc/sddm.conf.d/zz-raynux-live-autologin.conf <<'SDDM'
+[Autologin]
+User=live
+Session=plasma
+SDDM
+
+# polkit: let the live user run the installer without a password prompt.
+install -Dm644 /dev/stdin /etc/polkit-1/rules.d/49-raynux-live.rules <<'POLKIT'
+polkit.addRule(function(action, subject) {
+    if (subject.user == "live") {
+        return polkit.Result.YES;
+    }
+});
+POLKIT

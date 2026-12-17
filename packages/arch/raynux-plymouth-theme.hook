@@ -1,0 +1,11 @@
+[Trigger]
+Type = Path
+Operation = Install
+Operation = Upgrade
+Target = usr/bin/plymouth-set-default-theme
+Target = usr/share/plymouth/themes/raynux/raynux.plymouth
+
+[Action]
+Description = Setting the Raynux Plymouth theme (first time only)...
+When = PostTransaction
+Exec = /usr/share/libalpm/scripts/raynux-plymouth-theme

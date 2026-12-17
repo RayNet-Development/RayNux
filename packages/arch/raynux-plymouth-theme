@@ -1,0 +1,12 @@
+#!/bin/sh
+# Set the Raynux Plymouth theme once, when both Plymouth and the theme are
+# installed. Later changes by the admin are left alone. Rebuild the
+# initramfs (mkinitcpio -P) to apply it to an existing install.
+marker=/var/lib/raynux/plymouth-theme-set
+[ -e "$marker" ] && exit 0
+command -v plymouth-set-default-theme >/dev/null 2>&1 || exit 0
+[ -f /usr/share/plymouth/themes/raynux/raynux.plymouth ] || exit 0
+if plymouth-set-default-theme raynux; then
+    mkdir -p /var/lib/raynux
+    touch "$marker"
+fi

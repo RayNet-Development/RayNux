@@ -22,10 +22,13 @@ if (( ${#installed[@]} )); then
 fi
 
 # Live session setup from the archiso profile (live user, autologin).
+# (archiso/raynux-desktop/airootfs). The live user itself only ever exists
+# in the live overlay, not in the squashfs the installer copied.
 rm -f /etc/systemd/system/raynux-live-setup.service \
       /etc/systemd/system/multi-user.target.wants/raynux-live-setup.service \
       /etc/systemd/system/pacman-init.service \
       /etc/systemd/system/multi-user.target.wants/pacman-init.service \
+      /etc/systemd/system/etc-pacman.d-gnupg.mount \
       /usr/local/bin/raynux-live-setup
 rm -rf /etc/systemd/system/getty@tty1.service.d
 

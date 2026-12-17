@@ -1,0 +1,4 @@
+# AUR packages built into the Raynux Arch repository, pinned to a commit of
+# the AUR git repository. Format: <name> <commit>
+# snapd: needed by the opt-in raynux-snap package (not installed by default).
+snapd 271461cef2ccfc9092cca258513a86ed0523f816

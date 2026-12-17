@@ -1,0 +1,98 @@
+# Raynux shared configuration packages, Arch Linux side.
+# Built from the same tree as debian/ (see Makefile): makepkg runs
+# `make install-<pkg> DISTRO=arch` for each split package.
+#
+#   cd packages && makepkg -f        (or tools/build-arch-repo.sh)
+
+pkgbase=raynux
+pkgname=(
+    raynux-common
+    raynux-branding
+    raynux-desktop-kde
+    raynux-calamares-config
+    raynux-wallpapers-extra
+    raynux-flatpak
+    raynux-snap
+)
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Raynux configuration packages (based on Arch Linux)"
+arch=(any)
+url="https://github.com/RayNet-Development/RayNux"
+license=(GPL-3.0-or-later)
+makedepends=(make tar)
+source=()
+
+_install() {
+    make -C "$startdir" DISTRO=arch DESTDIR="$pkgdir" "install-$1"
+}
+
+package_raynux-common() {
+    pkgdesc="Raynux base configuration: raynux-update and its daily timer (based on Arch Linux)"
+    depends=(bash pacman systemd)
+    optdepends=('pacman-contrib: checkupdates for raynux-update --check')
+    backup=(etc/raynux/update.conf)
+    _install common
+}
+
+package_raynux-branding() {
+    pkgdesc="Raynux artwork: logo icon, wallpaper, Plasma look-and-feel, SDDM and Plymouth themes"
+    depends=(hicolor-icon-theme)
+    _install branding
+    install -Dm644 "$startdir/arch/raynux-plymouth-theme.hook" \
+        "$pkgdir/usr/share/libalpm/hooks/raynux-plymouth-theme.hook"
+    install -Dm755 "$startdir/arch/raynux-plymouth-theme" \
+        "$pkgdir/usr/share/libalpm/scripts/raynux-plymouth-theme"
+}
+
+package_raynux-desktop-kde() {
+    pkgdesc="Raynux Desktop: a stripped KDE Plasma desktop (based on Arch Linux)"
+    depends=(
+        raynux-common raynux-branding
+        # the curated Plasma desktop
+        plasma-desktop sddm kscreen powerdevil plasma-nm plasma-pa
+        pipewire pipewire-pulse pipewire-alsa wireplumber
+        bluedevil bluez bluez-utils systemsettings
+        dolphin konsole kate ark gwenview okular firefox
+        plasma-firewall ufw
+        kinfocenter plymouth
+        # session plumbing
+        kwin xdg-desktop-portal-kde kscreenlocker kwallet-pam sddm-kcm
+        kio-extras noto-fonts ttf-hack networkmanager sudo
+    )
+    backup=(
+        etc/xdg/baloofilerc
+        etc/xdg/kdeglobals
+        etc/xdg/kscreenlockerrc
+        etc/xdg/kcm-about-distrorc
+        etc/xdg/KDE/UserFeedback.conf
+        etc/sddm.conf.d/10-raynux.conf
+    )
+    install=raynux-desktop-kde.install
+    _install desktop-kde
+}
+
+package_raynux-calamares-config() {
+    pkgdesc="Raynux installer configuration for Calamares (live media only)"
+    depends=(calamares raynux-branding)
+    _install calamares-config
+}
+
+package_raynux-wallpapers-extra() {
+    pkgdesc="Extra Raynux wallpapers (optional)"
+    _install wallpapers-extra
+}
+
+package_raynux-flatpak() {
+    pkgdesc="Opt-in Flatpak support for Raynux (Flathub + Discover)"
+    depends=(flatpak discover xdg-desktop-portal-kde)
+    install=raynux-flatpak.install
+    _install flatpak
+}
+
+package_raynux-snap() {
+    pkgdesc="Opt-in Snap support for Raynux"
+    depends=(snapd)
+    install=raynux-snap.install
+    _install snap
+}

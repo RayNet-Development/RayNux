@@ -1,0 +1,25 @@
+# Raynux Desktop (Arch base) live image.
+# The curated Plasma desktop is defined by raynux-desktop-kde
+# (packages/PKGBUILD), so the live image and `pacman -S raynux-desktop-kde`
+# give the same result.
+raynux-desktop-kde
+
+# Base system, kernel, firmware, boot.
+base
+linux
+linux-firmware
+intel-ucode
+amd-ucode
+mkinitcpio
+grub
+efibootmgr
+dosfstools
+e2fsprogs
+cryptsetup
+
+# Live medium and installer only. The installer removes these from the
+# installed system (packages/calamares-config/files-arch/.../remove-live).
+mkinitcpio-archiso
+syslinux
+calamares
+raynux-calamares-config

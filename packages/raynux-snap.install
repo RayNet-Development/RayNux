@@ -1,0 +1,7 @@
+# shellcheck shell=bash
+post_install() {
+    systemctl enable snapd.socket >/dev/null 2>&1 || true
+    # Classic-confinement snaps expect /snap.
+    [ -e /snap ] || ln -s /var/lib/snapd/snap /snap
+    echo "raynux-snap: snapd.socket enabled; reboot or run 'systemctl start snapd.socket' before using snap."
+}
