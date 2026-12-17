@@ -1,0 +1,87 @@
+name: Build Debian editions
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  debs:
+    name: Raynux .debs
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    steps:
+      - name: Install build tools
+        run: |
+          apt-get update -qq
+          apt-get install -y -qq --no-install-recommends \
+            git ca-certificates build-essential debhelper devscripts lintian
+      - uses: actions/checkout@v4
+      - name: Build packages
+        run: tools/build-debs.sh
+      - name: Lintian
+        run: lintian --fail-on error --tag-display-limit 0 out/debian/*.deb
+      - uses: actions/upload-artifact@v4
+        with:
+          name: raynux-debs
+          path: out/debian/*.deb
+          retention-days: 30
+
+  install-test:
+    name: Desktop install test (no Recommends)
+    needs: debs
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: raynux-debs
+          path: out/debian
+      - name: Install raynux-desktop-kde and check the debloat rules
+        run: tools/test-debian-desktop-install.sh
+
+  iso:
+    name: ISO (${{ matrix.edition }})
+    needs: debs
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        edition: [desktop, server]
+    steps:
+      - name: Free disk space on the runner
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          sudo docker image prune --all --force
+          df -h /
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: raynux-debs
+          path: out/debian
+      - name: Build ISO with live-build (privileged Debian container)
+        run: |
+          docker run --rm --privileged -v "$PWD:/src" -w /src debian:trixie bash -c '
+            set -e
+            apt-get update -qq
+            DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
+              live-build debootstrap xorriso squashfs-tools mtools dosfstools cpio \
+              grub-efi-amd64-bin grub-pc-bin ca-certificates
+            WORK=/tmp/lb debian/build.sh ${{ matrix.edition }}
+          '
+      - name: Checksums
+        run: cd out/iso && sha256sum *.iso | tee SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: raynux-${{ matrix.edition }}-debian-iso
+          path: |
+            out/iso/*.iso
+            out/iso/SHA256SUMS
+          retention-days: 14
+          compression-level: 0

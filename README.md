@@ -1,0 +1,229 @@
+# Raynux
+
+Raynux is a debloated Linux distribution in three editions:
+
+| Edition | Base | Desktop | Installer |
+|---|---|---|---|
+| **Raynux Server** | Debian stable (13 "trixie") | none (headless) | Debian installer + Raynux preseed |
+| **Raynux Desktop (Debian)** | Debian stable (13 "trixie") | stripped KDE Plasma 6 | Calamares |
+| **Raynux Desktop (Arch)** | Arch Linux (rolling) | stripped KDE Plasma 6 | Calamares |
+
+Raynux is an independent project **based on Debian** and **based on Arch Linux**.
+It is not affiliated with or endorsed by either project and uses neither
+project's logos.
+
+## What "debloated" means here
+
+- **Only the essentials.** Plasma comes from `plasma-desktop` plus a curated
+  list, never from `task-kde-desktop`/`kde-plasma-desktop` (Debian) or the
+  `plasma` group/`plasma-meta` (Arch). On Debian, everything is installed with
+  `--no-install-recommends`.
+- **The desktop set:** plasma-desktop, SDDM, KScreen, PowerDevil, plasma-nm,
+  plasma-pa with PipeWire, BlueDevil, System Settings, Dolphin, Konsole,
+  KWrite (Kate on Arch, which includes KWrite), Ark, Gwenview, Okular, Firefox
+  (ESR on Debian), plasma-firewall with ufw, plus the Plymouth boot splash and
+  KInfoCenter (About this System).
+- **Not included:** Discover, Akonadi/KMail/Kontact, KDE Connect,
+  plasma-welcome, games, office suites. Baloo file indexing is off by
+  default.
+- **No telemetry:** KUserFeedback is disabled system-wide
+  (`/etc/xdg/KDE/UserFeedback.conf`), Firefox telemetry and studies are
+  disabled by `policies.json`, popularity-contest is never installed, and the
+  installer does no GeoIP lookups and has no log upload.
+- **Snap and Flatpak are not preinstalled and not blocked.** There are no apt
+  pins, pacman conflicts or `NoExtract` rules for them. Two opt-in
+  meta-packages are available:
+  - `raynux-flatpak`: Flatpak, the Flathub remote (system-wide) and Discover
+    with its Flatpak backend, which also serves as a graphical updater.
+  - `raynux-snap`: snapd.
+- **PackageKit** is masked on Debian if a dependency pulls it in (via a dpkg
+  trigger, once). Installing `raynux-flatpak` unmasks it so Discover works.
+  It is masked, not pinned.
+
+### Updates without Discover
+
+- **Debian editions:** `unattended-upgrades` runs daily (Debian's default
+  policy: security updates).
+- **Arch edition:** `raynux-update` with `raynux-update.timer` (daily, on AC
+  power only). Set the mode in `/etc/raynux/update.conf`: `install` (the
+  default, a full `pacman -Syu`), `download` (download only) or `off`. Run
+  `sudo raynux-update` for an interactive upgrade or `raynux-update --check`
+  to list pending updates. After a kernel update, reboot soon: Arch removes
+  the running kernel's modules.
+
+### Server edition
+
+Minimal Debian base with OpenSSH (root login off; password login on until
+you add a key), the ufw firewall (incoming denied except SSH),
+unattended-upgrades and conservative kernel/network sysctl hardening
+(`/etc/sysctl.d/90-raynux-hardening.conf`). The preseed answers only the
+Raynux-specific questions. You are still asked for language, keyboard, time
+zone, hostname, user account and partitioning, so the installer never wipes
+a disk without confirmation. The live system on the ISO is a rescue shell
+with sshd disabled.
+
+## Repository layout
+
+```
+assets/                    source artwork: logo, wallpaper(s), brand.md (colors)
+packages/                  ONE source tree for all Raynux packages
+  Makefile                 `make install-<pkg> DISTRO=debian|arch DESTDIR=...`
+  debian/                  Debian packaging (dpkg-buildpackage)
+  PKGBUILD                 Arch packaging (split package, same tree)
+  <pkg>/files/             installed on both bases
+  <pkg>/files-debian/      Debian only
+  <pkg>/files-arch/        Arch only
+debian/                    live-build configs
+  common/                  shared: GRUB boot menu theme, hooks
+  desktop/  server/        per-edition config (layered over common/)
+  build.sh                 assemble config + lb build
+archiso/
+  raynux-desktop/          archiso profile (based on releng)
+  pkgbuilds/calamares/     Calamares from the upstream tagged release
+  aur-packages.txt         pinned AUR packages (snapd)
+  build.sh                 mkarchiso wrapper
+tools/                     asset generator, build scripts, lint, tests
+.github/workflows/         CI: lint, Debian .debs + ISOs, Arch repo + ISO
+```
+
+The packages:
+
+| Package | Debian | Arch | Contents |
+|---|---|---|---|
+| `raynux-common` | yes | yes | Debian: unattended-upgrades on. Arch: `raynux-update` + timer. Both: GRUB background |
+| `raynux-server` | yes | no | SSH/ufw/sysctl hardening for the server edition |
+| `raynux-branding` | yes | yes | icons, wallpaper, look-and-feel, color scheme, SDDM and Plymouth themes |
+| `raynux-desktop-kde` | yes | yes | the curated Plasma desktop (dependencies) + telemetry/Baloo/firewall defaults |
+| `raynux-calamares-config` | yes | yes | Calamares settings, modules, `raynux` branding (live media only) |
+| `raynux-wallpapers-extra` | yes | yes | optional extra wallpapers |
+| `raynux-flatpak`, `raynux-snap` | yes | yes | opt-in meta-packages |
+
+### Installer (Calamares)
+
+Both desktop editions use the same `settings.conf` sequence: welcome,
+location, keyboard, partitioning (with optional LUKS), users, summary. Only
+the base-specific steps differ: `initramfscfg`/`initramfs` on Debian,
+`initcpiocfg`/`initcpio` on Arch. Base-specific behavior lives in module
+configs installed per base (`unpackfs`, `users`, `services-systemd` and two
+shellprocess instances):
+
+- `shellprocess@bootloaderprep`: Debian installs the matching GRUB packages
+  (BIOS or UEFI, plus LUKS initramfs support) offline from a pool on the
+  live image. Arch restores the kernel image and mkinitcpio preset that
+  archiso strips, and sets the GRUB background.
+- `shellprocess@removelive`: removes live-only packages (Calamares, its
+  config, live-boot/live-config or mkinitcpio-archiso/syslinux) and the live
+  session setup.
+
+On Debian, Calamares comes from the Debian repositories. On Arch it is built
+from the upstream release (`archiso/pkgbuilds/calamares`) into the local
+Raynux repository, along with snapd from the AUR (pinned commit).
+
+## Building
+
+Everything builds in containers; the commands below use Docker. ISO builds
+need `--privileged`, because live-build and mkarchiso mount filesystems and
+use loop devices.
+
+### Debian packages
+
+```bash
+docker run --rm -v "$PWD:/src" -w /src debian:trixie bash -c \
+  'apt-get update && apt-get install -y --no-install-recommends build-essential debhelper devscripts && tools/build-debs.sh'
+```
+
+The packages land in `out/debian/`. To check the desktop install and the
+debloat rules in a throwaway container:
+
+```bash
+docker run --rm -v "$PWD:/src" debian:trixie /src/tools/test-debian-desktop-install.sh
+```
+
+### Debian ISOs (Desktop and Server)
+
+```bash
+docker run --rm --privileged -v "$PWD:/src" -w /src debian:trixie bash -c '
+  apt-get update && apt-get install -y --no-install-recommends live-build debootstrap xorriso \
+    squashfs-tools mtools dosfstools cpio grub-efi-amd64-bin grub-pc-bin ca-certificates
+  WORK=/tmp/lb debian/build.sh desktop      # or: server
+'
+```
+
+The ISO is written to `out/iso/`.
+
+### Arch repository and ISO
+
+```bash
+docker run --rm --privileged -v "$PWD:/src" -w /src archlinux:latest bash -c '
+  pacman -Syu --noconfirm --needed archiso base-devel git sudo
+  tools/build-arch-repo.sh          # raynux-*, calamares, snapd -> out/arch-repo/
+  WORK=/tmp/archiso archiso/build.sh
+'
+```
+
+### Lint
+
+```bash
+tools/lint.sh
+```
+
+This runs shellcheck on every script, yamllint on the workflows, validates
+the JSON files and the Calamares configs (against upstream schemas when
+`CALAMARES_SRC` points at a Calamares source tree), checks that the
+Debian/Arch versions match, and enforces the debloat rules.
+
+### CI
+
+- `lint.yml`: on every push and pull request.
+- `build-debian.yml`: builds the .debs (with lintian), runs the desktop
+  install test, and builds both Debian ISOs.
+- `build-arch.yml`: builds the Arch package repository and ISO, also on the
+  1st of every month, since Arch is rolling.
+
+ISOs and packages are uploaded as workflow artifacts.
+
+## Branding: how to swap assets
+
+All artwork is generated from `assets/` by `tools/build-assets.py`, and the
+results are committed. Package builds therefore need no image tools.
+
+| Put this... | ...here | It becomes |
+|---|---|---|
+| Logo (SVG, white on transparent) | `assets/logo/*.svg` | `raynet-logo` icon (SVG + PNG 16-512 px), `raynet-logo-symbolic`, Kickoff icon |
+| Wordmark (SVG), optional | `assets/wordmark/*.svg` | replaces the generated "Raynux" wordmark (Inter Display SemiBold outlines, placed right of the logo) |
+| Default wallpaper (PNG/JPEG/WebP) | `assets/wallpapers/` (first file) | `/usr/share/wallpapers/Raynux/` (several sizes), lock screen, SDDM, Calamares, boot menus, GRUB |
+| Extra wallpapers | `assets/wallpapers-extra/` | `raynux-wallpapers-extra` (one Plasma wallpaper package each) |
+| Colors | `assets/brand.md` (`- key: #RRGGBB` lines) | Plasma color scheme accent, SDDM, Calamares sidebar, Plymouth |
+
+Then regenerate and commit:
+
+```bash
+docker run --rm -v "$PWD:/src" -w /src debian:trixie bash -c \
+  'apt-get update && apt-get install -y --no-install-recommends python3-pil python3-fonttools fonts-inter \
+     fonts-noto-core librsvg2-bin optipng && python3 tools/build-assets.py'
+```
+
+If a source is missing, the generator makes a clearly named `placeholder-*`
+asset (a simple ring mark or a gradient) and lists it in
+`assets/PLACEHOLDERS.txt`.
+
+Where the logo shows up:
+
+- **Kickoff (application launcher):** set in the Raynux look-and-feel
+  layout (`org.raynux.desktop`), which is the default for every new user.
+  The layout uses `raynet-logo-symbolic`, so Plasma recolors it for light and
+  dark panels. To use the full-color `raynet-logo` instead, change
+  `launcherIcon` in
+  `packages/branding/files/usr/share/plasma/look-and-feel/org.raynux.desktop/contents/layouts/org.kde.plasma.desktop-layout.js`.
+- **About this System:** logo with the wordmark on its right (`raynux-logo-wordmark-symbolic`)
+  via `/etc/xdg/kcm-about-distrorc`.
+- **Boot:** Plymouth theme `raynux` (black background, logo + wordmark, progress bar, LUKS
+  password prompt), the GRUB background, and the live ISO boot menus.
+- **SDDM:** the `raynux` theme reuses KDE's Breeze greeter with the Raynux
+  wallpaper.
+
+## Status
+
+See the commit history for what has been verified. In short, the .debs, the
+Arch packages and all configs are built and checked automatically. The ISOs
+still need to be booted and installed in a VM.

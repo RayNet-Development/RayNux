@@ -1,0 +1,32 @@
+name: Lint
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    steps:
+      - name: Install tools
+        run: |
+          apt-get update -qq
+          apt-get install -y -qq --no-install-recommends \
+            git ca-certificates shellcheck yamllint python3 python3-yaml python3-jsonschema curl
+      - uses: actions/checkout@v4
+      - name: Fetch Calamares schemas (Debian source)
+        run: |
+          curl -fsSL -o /tmp/calamares.tar.gz \
+            https://deb.debian.org/debian/pool/main/c/calamares/calamares_3.3.14.orig.tar.gz
+          mkdir -p /tmp/calamares
+          tar xzf /tmp/calamares.tar.gz -C /tmp/calamares --strip-components=1
+      - name: Lint
+        env:
+          CALAMARES_SRC: /tmp/calamares
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          tools/lint.sh
