@@ -1,0 +1,57 @@
+#!/bin/bash
+# Raynux (Arch base) - Calamares shellprocess@bootloaderprep.
+# Runs chrooted in the freshly unpacked target system.
+#
+# archiso strips /boot from the live squashfs and ships a live-only
+# mkinitcpio setup. Restore a normal kernel image and mkinitcpio preset so
+# the initcpio and bootloader steps that follow produce a bootable system.
+set -euo pipefail
+
+kernel_src=""
+for f in /usr/lib/modules/*/vmlinuz; do
+    pkgbase_file="$(dirname "$f")/pkgbase"
+    if [[ -r "$pkgbase_file" && "$(cat "$pkgbase_file")" == "linux" ]]; then
+        kernel_src="$f"
+    fi
+done
+if [[ -z "$kernel_src" ]]; then
+    echo "bootloader-prep: no kernel image for pkgbase 'linux' under /usr/lib/modules" >&2
+    exit 1
+fi
+install -Dm644 "$kernel_src" /boot/vmlinuz-linux
+echo "bootloader-prep: installed /boot/vmlinuz-linux from $kernel_src"
+
+# CPU microcode needs no /boot image: Calamares' initcpiocfg adds the
+# mkinitcpio 'microcode' hook, which embeds it in the initramfs.
+
+# Live-only initramfs configuration from archiso.
+rm -f /etc/mkinitcpio.conf.d/archiso.conf
+
+cat > /etc/mkinitcpio.d/linux.preset <<'PRESET'
+# mkinitcpio preset file for the 'linux' package (restored by the Raynux installer)
+
+#ALL_config="/etc/mkinitcpio.conf"
+ALL_kver="/boot/vmlinuz-linux"
+
+PRESETS=('default' 'fallback')
+
+#default_config="/etc/mkinitcpio.conf"
+default_image="/boot/initramfs-linux.img"
+
+#fallback_config="/etc/mkinitcpio.conf"
+fallback_image="/boot/initramfs-linux-fallback.img"
+fallback_options="-S autodetect"
+PRESET
+
+# Raynux GRUB background (from raynux-common). On Debian this comes from
+# /etc/default/grub.d/; Arch's grub-mkconfig only reads /etc/default/grub.
+bg=/usr/share/raynux/grub/background.jpg
+if [[ -r "$bg" && -f /etc/default/grub ]]; then
+    if grep -q '^#\?GRUB_BACKGROUND=' /etc/default/grub; then
+        sed -i "s|^#\?GRUB_BACKGROUND=.*|GRUB_BACKGROUND=\"$bg\"|" /etc/default/grub
+    else
+        echo "GRUB_BACKGROUND=\"$bg\"" >> /etc/default/grub
+    fi
+fi
+
+echo "bootloader-prep: done"

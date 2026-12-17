@@ -1,0 +1,3 @@
+Generated placeholders (replace the source assets and run `make assets`):
+- packages/wallpapers-extra/files/usr/share/wallpapers/placeholder-Raynux-Deep/ (generated gradient)
+- packages/wallpapers-extra/files/usr/share/wallpapers/placeholder-Raynux-Mist/ (generated gradient)

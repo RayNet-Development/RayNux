@@ -1,0 +1,3 @@
+# Raynux: default global theme for new users.
+[KDE]
+LookAndFeelPackage=org.raynux.desktop

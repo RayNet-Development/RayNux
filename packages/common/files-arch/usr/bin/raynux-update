@@ -1,0 +1,106 @@
+#!/bin/bash
+# raynux-update: update a Raynux (Arch-based) system without Discover.
+#
+#   sudo raynux-update          interactive full upgrade (pacman -Syu), then
+#                               Flatpak updates if Flatpak is installed
+#   raynux-update --auto        what raynux-update.timer runs; behaviour is
+#                               set by RAYNUX_UPDATE_MODE in
+#                               /etc/raynux/update.conf
+#   raynux-update --check       list pending updates without installing them
+set -euo pipefail
+
+CONF=/etc/raynux/update.conf
+RAYNUX_UPDATE_MODE=install
+# shellcheck source=/dev/null
+[[ -r "$CONF" ]] && . "$CONF"
+
+log() { printf 'raynux-update: %s\n' "$*"; }
+die() { log "$*" >&2; exit 1; }
+
+need_root() {
+    [[ $EUID -eq 0 ]] || die "run as root (sudo raynux-update)"
+}
+
+wait_for_pacman_lock() {
+    local i
+    for i in $(seq 1 60); do
+        [[ -e /var/lib/pacman/db.lck ]] || return 0
+        (( i == 1 )) && log "waiting for another package manager to finish"
+        sleep 10
+    done
+    die "pacman database is locked (/var/lib/pacman/db.lck); giving up"
+}
+
+update_flatpak() {
+    if command -v flatpak >/dev/null 2>&1; then
+        log "updating system Flatpaks"
+        flatpak update --system --noninteractive -y || log "flatpak update failed (continuing)"
+    fi
+}
+
+update_keyring_first() {
+    # A stale archlinux-keyring is the most common cause of failed unattended
+    # upgrades, so update it on its own first when an update is pending.
+    if pacman -Qu archlinux-keyring >/dev/null 2>&1; then
+        log "updating archlinux-keyring first"
+        pacman -S --needed --noconfirm archlinux-keyring
+    fi
+}
+
+mode_auto() {
+    need_root
+    case "$RAYNUX_UPDATE_MODE" in
+        off)
+            log "RAYNUX_UPDATE_MODE=off; nothing to do"
+            ;;
+        download)
+            wait_for_pacman_lock
+            pacman -Syuw --noconfirm
+            log "updates downloaded; install them with: sudo raynux-update"
+            ;;
+        install)
+            wait_for_pacman_lock
+            pacman -Sy
+            update_keyring_first
+            # --noconfirm answers "no" to replace/conflict questions, so a
+            # transaction that needs a human aborts instead of guessing.
+            pacman -Su --noconfirm
+            update_flatpak
+            if [[ -n "$(find /etc -name '*.pacnew' -print -quit 2>/dev/null)" ]]; then
+                log "note: .pacnew files need review (pacdiff from pacman-contrib can help)"
+            fi
+            ;;
+        *)
+            die "unknown RAYNUX_UPDATE_MODE='$RAYNUX_UPDATE_MODE' in $CONF"
+            ;;
+    esac
+}
+
+mode_interactive() {
+    need_root
+    wait_for_pacman_lock
+    pacman -Sy
+    update_keyring_first
+    pacman -Su
+    update_flatpak
+}
+
+mode_check() {
+    if command -v checkupdates >/dev/null 2>&1; then
+        checkupdates || true
+    else
+        log "listing updates from the last database sync (install pacman-contrib for checkupdates)"
+        pacman -Qu || true
+    fi
+    if command -v flatpak >/dev/null 2>&1; then
+        flatpak remote-ls --updates --system 2>/dev/null || true
+    fi
+}
+
+case "${1:-}" in
+    --auto)  mode_auto ;;
+    --check) mode_check ;;
+    -h|--help) sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//' ;;
+    "")      mode_interactive ;;
+    *)       die "unknown option '$1' (see --help)" ;;
+esac

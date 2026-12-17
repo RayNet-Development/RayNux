@@ -1,0 +1,42 @@
+---
+# Raynux installer branding. Generated from branding.desc.in by
+# `make assets` (colors come from assets/brand.md).
+componentName:  raynux
+
+welcomeStyleCalamares:  true
+welcomeExpandingLogo:   true
+windowExpanding:        normal
+windowSize:             960px,640px
+windowPlacement:        center
+sidebar:                widget
+navigation:             widget
+
+strings:
+    productName:         "Raynux"
+    shortProductName:    "Raynux"
+    version:             ""
+    shortVersion:        ""
+    versionedName:       "Raynux Desktop"
+    shortVersionedName:  "Raynux"
+    bootloaderEntryName: "Raynux"
+    productUrl:          ""
+    supportUrl:          ""
+    knownIssuesUrl:      ""
+    releaseNotesUrl:     ""
+    donateUrl:           ""
+
+images:
+    productLogo:         "logo.png"
+    productIcon:         "logo.png"
+    productWelcome:      "wallpaper.jpg"
+
+style:
+    SidebarBackground:        "#17404F"
+    SidebarText:              "#FFFFFF"
+    SidebarTextCurrent:       "#FFFFFF"
+    SidebarBackgroundCurrent: "#38758C"
+
+slideshow:    "show.qml"
+slideshowAPI: 2
+
+# No uploadServer: installer logs are never sent anywhere.

@@ -1,0 +1,12 @@
+[Unit]
+Description=Raynux automatic system update
+Documentation=man:pacman(8)
+Wants=network-online.target
+After=network-online.target
+ConditionACPower=true
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/raynux-update --auto
+Nice=10
+IOSchedulingClass=idle

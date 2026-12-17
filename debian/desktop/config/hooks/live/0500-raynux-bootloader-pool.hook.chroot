@@ -1,0 +1,23 @@
+#!/bin/sh
+# Raynux Desktop: download the bootloader package sets that the installer's
+# bootloader-prep step installs offline into the target system. grub-pc and
+# grub-efi-amd64 conflict, so they cannot both be installed in the live
+# system; their .debs are kept in separate sets instead.
+set -e
+
+POOL=/usr/share/raynux/bootloader-pool
+
+download_set() {
+    set_name="$1"
+    shift
+    mkdir -p "$POOL/$set_name/partial"
+    apt-get install -y --download-only --no-install-recommends \
+        -o Dir::Cache::archives="$POOL/$set_name" "$@"
+    rm -rf "$POOL/$set_name/partial" "$POOL/$set_name/lock"
+    echo "raynux: bootloader set '$set_name':"
+    ls -1 "$POOL/$set_name"
+}
+
+download_set efi  grub-efi-amd64 grub-efi-amd64-signed shim-signed
+download_set bios grub-pc
+download_set luks cryptsetup-initramfs

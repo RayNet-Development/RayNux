@@ -1,0 +1,23 @@
+#!/bin/sh
+set -e
+
+if [ "$1" = "configure" ]; then
+    # Add Flathub system-wide from the bundled .flatpakrepo (works offline).
+    flatpak remote-add --system --if-not-exists flathub /usr/share/raynux/flathub.flatpakrepo \
+        || echo "raynux-flatpak: could not add the Flathub remote; run: flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo" >&2
+
+    # Discover needs PackageKit. Undo the mask raynux-desktop-kde applied,
+    # but only if Raynux (not the admin) masked it.
+    if [ -e /var/lib/raynux/packagekit-masked-by-raynux ] \
+        && [ "$(readlink /etc/systemd/system/packagekit.service 2>/dev/null)" = /dev/null ]; then
+        rm -f /etc/systemd/system/packagekit.service /var/lib/raynux/packagekit-masked-by-raynux
+        if [ -d /run/systemd/system ]; then
+            systemctl daemon-reload || true
+        fi
+        echo "raynux-flatpak: unmasked packagekit.service for Discover"
+    fi
+fi
+
+#DEBHELPER#
+
+exit 0

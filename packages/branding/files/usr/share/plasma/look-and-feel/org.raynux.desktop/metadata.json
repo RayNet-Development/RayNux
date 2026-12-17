@@ -1,0 +1,18 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Raynux"
+            }
+        ],
+        "Category": "",
+        "Description": "Raynux default desktop: Breeze with Raynux colors, wallpaper and launcher icon",
+        "Id": "org.raynux.desktop",
+        "License": "GPL-2.0-or-later",
+        "Name": "Raynux",
+        "Version": "1.0"
+    },
+    "Keywords": "Desktop;Workspace;Appearance;Look and Feel;Raynux;",
+    "X-Plasma-APIVersion": "2"
+}

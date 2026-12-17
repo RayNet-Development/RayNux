@@ -1,0 +1,116 @@
+Source: raynux
+Section: misc
+Priority: optional
+Maintainer: Raynux Maintainers <maintainers@raynux.invalid>
+Build-Depends: debhelper-compat (= 13)
+Standards-Version: 4.7.2
+Rules-Requires-Root: no
+
+Package: raynux-common
+Architecture: all
+Depends: unattended-upgrades, ${misc:Depends}
+Description: Raynux base configuration (based on Debian)
+ Settings shared by every Raynux edition: daily unattended security
+ upgrades. Raynux is an independent project based on Debian; it is not
+ affiliated with or endorsed by Debian.
+
+Package: raynux-server
+Architecture: all
+Depends: raynux-common (= ${source:Version}),
+         openssh-server,
+         ufw,
+         ${misc:Depends}
+Description: Raynux Server configuration (based on Debian)
+ Minimal headless server setup: OpenSSH with hardened defaults, ufw
+ firewall (incoming denied except SSH), unattended upgrades and
+ conservative kernel/network sysctl hardening.
+
+Package: raynux-branding
+Architecture: all
+Depends: hicolor-icon-theme, ${misc:Depends}
+Description: Raynux artwork: logo icon, wallpaper, Plasma theme, SDDM theme
+ Installs the raynet-logo icon (scalable, PNG and symbolic variants), the
+ Raynux Plasma wallpaper, the org.raynux.desktop Plasma look-and-feel
+ package, the Raynux color scheme and the Raynux SDDM login theme.
+
+Package: raynux-desktop-kde
+Architecture: all
+Depends: raynux-common (= ${source:Version}),
+         raynux-branding (= ${source:Version}),
+# --- the curated Plasma desktop ----------------------------------------
+         plasma-desktop,
+         sddm,
+         sddm-theme-breeze,
+         kde-config-sddm,
+         kscreen,
+         powerdevil,
+         plasma-nm,
+         plasma-pa,
+         pipewire-audio,
+         wireplumber,
+         bluedevil,
+         systemsettings,
+         dolphin,
+         konsole,
+         kwrite,
+         ark,
+         gwenview,
+         okular,
+         firefox-esr,
+         plasma-firewall,
+         ufw,
+# --- session plumbing (normally pulled in by Recommends) ---------------
+         kwin-wayland,
+         kwin-x11,
+         xdg-desktop-portal-kde,
+         kde-config-screenlocker,
+         libpam-kwallet5,
+         kio-extras,
+         fonts-noto-core,
+         fonts-hack,
+         sudo,
+         ${misc:Depends}
+Description: Raynux Desktop: a stripped KDE Plasma desktop (based on Debian)
+ Pulls in plasma-desktop and a curated set of applications, meant to be
+ installed with --no-install-recommends. No Discover, Akonadi/Kontact,
+ KDE Connect, plasma-welcome, games or office suite. Also:
+  - KUserFeedback telemetry disabled system-wide
+  - Firefox telemetry and studies disabled by policy
+  - Baloo file indexing off by default
+  - PackageKit masked if a dependency pulls it in (raynux-flatpak
+    unmasks it so Discover works)
+  - ufw firewall enabled (incoming denied)
+
+Package: raynux-calamares-config
+Architecture: all
+Depends: calamares,
+         raynux-branding (= ${source:Version}),
+         ${misc:Depends}
+Description: Raynux installer configuration for Calamares (live media only)
+ Calamares settings, module configuration and the "raynux" branding used
+ by the Raynux Desktop live image. Removed from the installed system at
+ the end of the installation.
+
+Package: raynux-wallpapers-extra
+Architecture: all
+Depends: ${misc:Depends}
+Description: Extra Raynux wallpapers (optional)
+ Additional Plasma wallpapers in /usr/share/wallpapers. Not installed by
+ default.
+
+Package: raynux-flatpak
+Architecture: all
+Depends: flatpak,
+         plasma-discover,
+         plasma-discover-backend-flatpak,
+         xdg-desktop-portal-kde,
+         ${misc:Depends}
+Description: Opt-in Flatpak support for Raynux (Flathub + Discover)
+ Installs Flatpak, adds the Flathub remote system-wide and installs
+ Discover with its Flatpak backend as a graphical updater.
+
+Package: raynux-snap
+Architecture: all
+Depends: snapd, ${misc:Depends}
+Description: Opt-in Snap support for Raynux
+ Installs snapd. Snap is not installed by default and not blocked either.

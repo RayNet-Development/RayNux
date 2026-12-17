@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Install Raynux
+GenericName=System Installer
+Comment=Install Raynux to this computer
+Exec=raynux-install
+Icon=raynet-logo
+Terminal=false
+StartupNotify=true
+Categories=Qt;System;
+Keywords=installer;calamares;system;

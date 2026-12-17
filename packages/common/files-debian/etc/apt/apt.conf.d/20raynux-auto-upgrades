@@ -1,0 +1,6 @@
+// Raynux: refresh package lists and run unattended-upgrades every day.
+// What gets installed is decided by /etc/apt/apt.conf.d/50unattended-upgrades
+// (Debian default: security updates only).
+APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Unattended-Upgrade "1";
+APT::Periodic::AutocleanInterval "7";

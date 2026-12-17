@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Raynux installer desktop icon
+Exec=/usr/lib/raynux/calamares/add-desktop-icon
+NoDisplay=true
+OnlyShowIn=KDE;
+X-KDE-autostart-phase=1

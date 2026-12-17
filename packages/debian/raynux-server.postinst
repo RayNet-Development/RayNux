@@ -1,0 +1,23 @@
+#!/bin/sh
+set -e
+
+# On first install only: allow SSH through ufw and turn the firewall on at
+# boot. Nothing is changed on upgrades, so local firewall changes survive.
+# ufw rule edits are file-only while ufw is inactive, so this also works in
+# the live-build / debootstrap chroot.
+if [ "$1" = "configure" ] && [ -z "$2" ]; then
+    if command -v ufw >/dev/null 2>&1; then
+        ufw allow OpenSSH >/dev/null || echo "raynux-server: could not add ufw rule for OpenSSH" >&2
+        sed -i 's/^ENABLED=.*/ENABLED=yes/' /etc/ufw/ufw.conf
+    fi
+fi
+
+# The sysctl and sshd settings take effect on the next boot. Reload sshd now
+# if this is a running system (never inside a build chroot).
+if [ "$1" = "configure" ] && [ -d /run/systemd/system ]; then
+    deb-systemd-invoke reload ssh.service >/dev/null 2>&1 || true
+fi
+
+#DEBHELPER#
+
+exit 0

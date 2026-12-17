@@ -1,0 +1,45 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: raynux
+Comment: Raynux is an independent project based on Debian and Arch Linux.
+ It is not affiliated with or endorsed by either project.
+
+Files: *
+Copyright: 2026 Raynux Maintainers
+License: GPL-3.0-or-later
+Comment: Default license for Raynux's own configuration and scripts.
+ TODO(maintainers): confirm the project license.
+
+Files: branding/files/usr/share/icons/hicolor/*
+       branding/files/usr/share/wallpapers/Raynux/*
+       branding/files/usr/share/plasma/look-and-feel/org.raynux.desktop/contents/previews/*
+Copyright: 2026 RayNet
+License: RayNet-artwork
+ The RayNet logo and the Raynux wallpaper are RayNet artwork.
+ TODO(maintainers): state the redistribution terms for this artwork.
+
+Files: branding/files/usr/share/color-schemes/Raynux.colors
+Copyright: Andrew Lake <jamboarder@gmail.com>
+           Marco Martin <notmart@gmail.com>
+           Nate Graham <nate@kde.org>
+           Noah Davis <noahadvs@gmail.com>
+           Neal Gompa <ngompa@kde.org>
+           David Redondo <kde@david-redondo.de>
+License: LGPL-2.0-or-later
+Comment: Derived from KDE's BreezeLight.colors with the Raynux accent color.
+
+Files: wallpapers-extra/files/usr/share/wallpapers/placeholder-*
+Copyright: 2026 Raynux Maintainers
+License: CC0-1.0
+Comment: Generated placeholder gradients (tools/build-assets.py).
+
+License: GPL-3.0-or-later
+ On Debian systems, the full text of the GNU General Public License
+ version 3 can be found in /usr/share/common-licenses/GPL-3.
+
+License: LGPL-2.0-or-later
+ On Debian systems, the full text of the GNU Library General Public
+ License version 2 can be found in /usr/share/common-licenses/LGPL-2.
+
+License: CC0-1.0
+ On Debian systems, the full text of the CC0 1.0 Universal license can be
+ found in /usr/share/common-licenses/CC0-1.0.

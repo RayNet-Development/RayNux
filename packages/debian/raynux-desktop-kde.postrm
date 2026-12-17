@@ -1,0 +1,15 @@
+#!/bin/sh
+set -e
+
+if [ "$1" = "purge" ]; then
+    if [ -e /var/lib/raynux/packagekit-masked-by-raynux ] \
+        && [ "$(readlink /etc/systemd/system/packagekit.service 2>/dev/null)" = /dev/null ]; then
+        rm -f /etc/systemd/system/packagekit.service
+    fi
+    rm -f /var/lib/raynux/packagekit-handled /var/lib/raynux/packagekit-masked-by-raynux
+    rmdir --ignore-fail-on-non-empty /var/lib/raynux 2>/dev/null || true
+fi
+
+#DEBHELPER#
+
+exit 0

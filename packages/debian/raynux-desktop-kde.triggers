@@ -1,0 +1,2 @@
+# Re-run postinst when PackageKit's unit appears, so it can be masked.
+interest-noawait /usr/lib/systemd/system/packagekit.service

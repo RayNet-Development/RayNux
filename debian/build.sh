@@ -1,0 +1,42 @@
+#!/bin/bash
+# Build a Raynux Debian-based ISO with live-build.
+#
+#   sudo debian/build.sh desktop   -> out/iso/raynux-desktop-debian-amd64.hybrid.iso
+#   sudo debian/build.sh server    -> out/iso/raynux-server-debian-amd64.hybrid.iso
+#
+# Needs: a Debian trixie host or container (privileged: live-build mounts
+# proc/sys and uses loop devices), live-build, and the Raynux .debs in
+# out/debian/ (tools/build-debs.sh builds them).
+set -euo pipefail
+
+EDITION="${1:-}"
+case "$EDITION" in
+    desktop|server) ;;
+    *) echo "usage: $0 desktop|server" >&2; exit 2 ;;
+esac
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+DEBS="${DEBS:-$ROOT/out/debian}"
+OUT="${OUT:-$ROOT/out/iso}"
+WORK="${WORK:-$ROOT/out/build/debian-$EDITION}"
+
+[[ $EUID -eq 0 ]] || { echo "live-build must run as root" >&2; exit 1; }
+compgen -G "$DEBS/raynux-*.deb" >/dev/null || { echo "no Raynux .debs in $DEBS; run tools/build-debs.sh" >&2; exit 1; }
+
+# Assemble: shared config, then the edition's config on top.
+rm -rf "$WORK"
+mkdir -p "$WORK"
+cp -a "$ROOT/debian/common/." "$WORK/"
+cp -a "$ROOT/debian/$EDITION/." "$WORK/"
+
+# Local Raynux packages become an apt repository inside the build chroot.
+mkdir -p "$WORK/config/packages.chroot"
+cp "$DEBS"/raynux-*.deb "$WORK/config/packages.chroot/"
+
+cd "$WORK"
+lb clean --purge >/dev/null 2>&1 || true
+./auto/config
+lb build 2>&1 | tee build.log
+
+mkdir -p "$OUT"
+mv -v ./*.iso "$OUT/"

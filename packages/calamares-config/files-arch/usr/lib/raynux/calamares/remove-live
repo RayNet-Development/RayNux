@@ -1,0 +1,41 @@
+#!/bin/bash
+# Raynux (Arch base) - Calamares shellprocess@removelive.
+# Runs chrooted in the target system. Removes everything that only belongs
+# on the live medium. Runs after bootloader-prep (it deletes this script's
+# own package) and before the initramfs is rebuilt.
+set -euo pipefail
+
+LIVE_ONLY=(
+    calamares
+    raynux-calamares-config
+    mkinitcpio-archiso
+    syslinux
+)
+
+installed=()
+for pkg in "${LIVE_ONLY[@]}"; do
+    pacman -Q "$pkg" >/dev/null 2>&1 && installed+=("$pkg")
+done
+if (( ${#installed[@]} )); then
+    echo "remove-live: removing ${installed[*]}"
+    pacman -Rns --noconfirm "${installed[@]}"
+fi
+
+# Live session setup from the archiso profile (live user, autologin).
+rm -f /etc/systemd/system/raynux-live-setup.service \
+      /etc/systemd/system/multi-user.target.wants/raynux-live-setup.service \
+      /etc/systemd/system/pacman-init.service \
+      /etc/systemd/system/multi-user.target.wants/pacman-init.service \
+      /usr/local/bin/raynux-live-setup
+rm -rf /etc/systemd/system/getty@tty1.service.d
+
+# The live medium's local [raynux] repository does not exist after install.
+sed -i '/^# BEGIN raynux-live-repo/,/^# END raynux-live-repo/d' /etc/pacman.conf
+
+# The live keyring is initialised at boot by pacman-init.service; give the
+# installed system its own.
+rm -rf /etc/pacman.d/gnupg
+pacman-key --init
+pacman-key --populate archlinux
+
+echo "remove-live: done"

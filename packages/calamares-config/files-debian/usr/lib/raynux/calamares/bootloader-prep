@@ -1,0 +1,42 @@
+#!/bin/bash
+# Raynux (Debian base) - Calamares shellprocess@bootloaderprep.
+# Runs chrooted in the freshly unpacked target system.
+#
+# The live image carries the GRUB binaries (grub-*-bin) but not the
+# grub-pc / grub-efi-amd64 packages, which conflict with each other. The live
+# build downloads both sets, plus the LUKS initramfs bits, into
+# /usr/share/raynux/bootloader-pool/{bios,efi,luks}. This script installs the
+# right set offline, so installing needs no network.
+set -euo pipefail
+
+POOL=/usr/share/raynux/bootloader-pool
+export DEBIAN_FRONTEND=noninteractive
+
+install_set() {
+    local set="$1" debs
+    shopt -s nullglob
+    debs=("$POOL/$set"/*.deb)
+    shopt -u nullglob
+    if (( ${#debs[@]} == 0 )); then
+        echo "bootloader-prep: package set '$set' is missing from $POOL" >&2
+        exit 1
+    fi
+    echo "bootloader-prep: installing '$set' set: ${debs[*]##*/}"
+    apt-get install -y --no-install-recommends --no-download "${debs[@]}"
+}
+
+if [[ -d /sys/firmware/efi/efivars ]]; then
+    install_set efi
+else
+    install_set bios
+fi
+
+# Encrypted install: the fstab module has already written /etc/crypttab.
+if grep -qsv '^\s*\(#\|$\)' /etc/crypttab; then
+    install_set luks
+    # Keep the keyfile embedded in the initramfs unreadable to users.
+    mkdir -p /etc/initramfs-tools/conf.d
+    echo "UMASK=0077" > /etc/initramfs-tools/conf.d/initramfs-permissions
+fi
+
+echo "bootloader-prep: done"

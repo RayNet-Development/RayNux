@@ -1,0 +1,7 @@
+# Raynux: lock screen uses the Raynux wallpaper by default.
+[Greeter]
+WallpaperPlugin=org.kde.image
+
+[Greeter][Wallpaper][org.kde.image][General]
+Image=file:///usr/share/wallpapers/Raynux/
+PreviewImage=file:///usr/share/wallpapers/Raynux/

@@ -1,0 +1,23 @@
+# Raynux Desktop (Debian base).
+# The curated Plasma desktop is defined by the raynux-desktop-kde package
+# (packages/debian/control), so the live image and `apt install
+# raynux-desktop-kde` give the same result. Recommends are off (auto/config).
+raynux-desktop-kde
+
+# Live session and installer. The installer removes these from the
+# installed system (packages/calamares-config/.../remove-live).
+live-boot
+live-config
+live-config-systemd
+calamares
+raynux-calamares-config
+
+# Needed by the installer and kept on the installed system.
+grub-efi-amd64-bin
+grub-pc-bin
+efibootmgr
+dosfstools
+cryptsetup
+locales
+keyboard-configuration
+console-setup

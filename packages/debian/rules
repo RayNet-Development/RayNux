@@ -1,0 +1,17 @@
+#!/usr/bin/make -f
+# The shared Makefile installs each binary package from the same source
+# tree the Arch PKGBUILD uses (DISTRO=debian picks the files-debian/ parts).
+
+PKGS := common server branding desktop-kde calamares-config wallpapers-extra flatpak snap
+
+%:
+	dh $@
+
+override_dh_auto_install:
+	set -e; for p in $(PKGS); do \
+	    $(MAKE) install-$$p DISTRO=debian DESTDIR=$(CURDIR)/debian/raynux-$$p; \
+	done
+
+# Wallpapers and previews are already optimized JPEG/PNG.
+override_dh_compress:
+	dh_compress -X.jpg -X.png -X.svg

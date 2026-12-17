@@ -1,0 +1,12 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "RayNet"
+            }
+        ],
+        "Id": "Raynux",
+        "License": "See /usr/share/doc/raynux-branding/copyright",
+        "Name": "Raynux"
+    }
+}

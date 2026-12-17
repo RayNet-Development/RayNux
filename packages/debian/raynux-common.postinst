@@ -1,0 +1,12 @@
+#!/bin/sh
+set -e
+
+# Apply the Raynux GRUB background on an already-installed system. Skipped
+# in image builds (no grub.cfg yet); the installer generates it later.
+if [ "$1" = "configure" ] && [ -e /boot/grub/grub.cfg ] && command -v update-grub >/dev/null 2>&1; then
+    update-grub || echo "raynux-common: update-grub failed; run it manually" >&2
+fi
+
+#DEBHELPER#
+
+exit 0
