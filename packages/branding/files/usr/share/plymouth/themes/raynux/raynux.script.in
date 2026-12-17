@@ -1,30 +1,34 @@
 // Raynux Plymouth theme (script module).
-// Background: brand "deep" color. Centered logo + wordmark, a thin progress
-// bar below it, and an image-only password prompt for encrypted disks.
-// Colors are filled in from assets/brand.md by `make assets`.
+// Black background, the logo + wordmark lockup in the center, a thin
+// progress bar below it, and an image-only password prompt for encrypted
+// disks. The progress bar color comes from assets/brand.md (`make assets`).
 
-Window.SetBackgroundTopColor(@COLOR_DEEP_FRAC@);
-Window.SetBackgroundBottomColor(@COLOR_DEEP_FRAC@);
+Window.SetBackgroundTopColor(0, 0, 0);
+Window.SetBackgroundBottomColor(0, 0, 0);
 
 screen_w = Window.GetWidth();
 screen_h = Window.GetHeight();
 
 // --- logo ---------------------------------------------------------------
 logo.image = Image("logo.png");
-target_h = Math.Int(screen_h * 0.28);
-if (target_h < logo.image.GetHeight()) {
-    logo.image = logo.image.Scale(Math.Int(logo.image.GetWidth() * target_h / logo.image.GetHeight()), target_h);
+// Fit the lockup into 35% of the screen width and 12% of its height.
+fit_w = screen_w * 0.35 / logo.image.GetWidth();
+fit_h = screen_h * 0.12 / logo.image.GetHeight();
+fit = fit_w;
+if (fit_h < fit) fit = fit_h;
+if (fit < 1) {
+    logo.image = logo.image.Scale(Math.Int(logo.image.GetWidth() * fit), Math.Int(logo.image.GetHeight() * fit));
 }
 logo.sprite = Sprite(logo.image);
 logo.x = Math.Int(screen_w / 2 - logo.image.GetWidth() / 2);
-logo.y = Math.Int(screen_h / 2 - logo.image.GetHeight() / 2 - screen_h * 0.05);
+logo.y = Math.Int(screen_h / 2 - logo.image.GetHeight() / 2);
 logo.sprite.SetPosition(logo.x, logo.y, 1);
 
 // --- progress bar -------------------------------------------------------
-bar.w = Math.Int(screen_w * 0.18);
+bar.w = logo.image.GetWidth();
 bar.h = 4;
 bar.x = Math.Int(screen_w / 2 - bar.w / 2);
-bar.y = logo.y + logo.image.GetHeight() + Math.Int(screen_h * 0.05);
+bar.y = logo.y + logo.image.GetHeight() + Math.Int(screen_h * 0.06);
 track.image = Image("progress-track.png").Scale(bar.w, bar.h);
 track.sprite = Sprite(track.image);
 track.sprite.SetPosition(bar.x, bar.y, 2);

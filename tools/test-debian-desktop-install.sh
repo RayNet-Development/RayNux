@@ -11,7 +11,8 @@ export DEBIAN_FRONTEND=noninteractive
 
 apt-get update -qq
 apt-get install -y -qq --no-install-recommends \
-    "$DEBS"/raynux-common_*.deb "$DEBS"/raynux-branding_*.deb "$DEBS"/raynux-desktop-kde_*.deb >/dev/null
+    "$DEBS"/raynux-common_*.deb "$DEBS"/raynux-branding_*.deb "$DEBS"/raynux-desktop-kde_*.deb > /tmp/apt.log 2>&1 \
+    || { grep -B5 -A15 -iE "error|failed" /tmp/apt.log | tail -60; exit 1; }
 
 fail=0
 check_absent() {

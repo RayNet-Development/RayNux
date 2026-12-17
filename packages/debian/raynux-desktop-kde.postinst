@@ -24,6 +24,11 @@ mask_packagekit() {
 case "$1" in
     configure)
         mask_packagekit
+        # First install: Raynux boot splash. Plymouth is a dependency, so
+        # dpkg has already configured it and editing its config is safe.
+        if [ -z "$2" ] && command -v plymouth-set-default-theme >/dev/null 2>&1; then
+            plymouth-set-default-theme raynux || echo "raynux-desktop-kde: could not set the Plymouth theme" >&2
+        fi
         # First install: turn the ufw firewall on at boot (default policy:
         # deny incoming, allow outgoing). Leave it alone on upgrades.
         if [ -z "$2" ] && [ -f /etc/ufw/ufw.conf ]; then

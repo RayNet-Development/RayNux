@@ -161,16 +161,35 @@ def build_icons(svg_text):
 
 # ------------------------------------------------------------------- wordmark
 
-# The "Raynux" wordmark is set in Noto Sans Bold (SIL Open Font License) and
-# converted to outlines, so no font is needed at runtime. Drop your own
-# wordmark SVG into assets/wordmark/ to replace it.
+# The "Raynux" wordmark is set in Inter Display SemiBold (SIL Open Font
+# License, Debian package fonts-inter) and converted to outlines, so no font
+# is needed at runtime. Drop your own wordmark SVG into assets/wordmark/ to
+# replace it.
 WORDMARK_TEXT = "Raynux"
-WORDMARK_FONT = "/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf"
-WORDMARK_TRACKING = 0.04  # extra letter spacing, as a fraction of units-per-em
+WORDMARK_FONT = "/usr/share/fonts/opentype/inter/InterDisplay-SemiBold.otf"
+WORDMARK_TRACKING = 0.01  # extra letter spacing, as a fraction of units-per-em
+
+# Horizontal lockup geometry, relative to the logo height.
+LOCKUP_CAP_HEIGHT = 0.40  # wordmark cap height
+LOCKUP_GAP = 0.22         # space between logo and wordmark
+LOCKUP_MARGIN = 0.08      # padding around the whole lockup
+
+
+class Wordmark:
+    """Wordmark outlines in their own coordinates (y down).
+
+    cap_top/baseline: y of the cap height and baseline (used for vertical
+    alignment); x0/x1/y0/y1: exact ink bounds.
+    """
+
+    def __init__(self, body, x0, y0, x1, y1, cap_top, baseline, is_path):
+        self.body, self.is_path = body, is_path
+        self.x0, self.y0, self.x1, self.y1 = x0, y0, x1, y1
+        self.cap_top, self.baseline = cap_top, baseline
 
 
 def generated_wordmark():
-    """Return (path_d, width, height) of WORDMARK_TEXT as outlines, y pointing down."""
+    from fontTools.pens.boundsPen import BoundsPen
     from fontTools.pens.svgPathPen import SVGPathPen
     from fontTools.pens.transformPen import TransformPen
     from fontTools.ttLib import TTFont
@@ -179,93 +198,100 @@ def generated_wordmark():
     upem = font["head"].unitsPerEm
     cmap = font.getBestCmap()
     glyphs = font.getGlyphSet()
-    hmtx = font["hmtx"]
-    ascent = font["OS/2"].sCapHeight or font["hhea"].ascent
-    descent = 0  # no descenders in "Raynux" except y; keep the baseline box
+    cap = font["OS/2"].sCapHeight
     pen = SVGPathPen(glyphs)
+    bounds = BoundsPen(glyphs)
     x = 0
     for ch in WORDMARK_TEXT:
         name = cmap[ord(ch)]
-        # Flip y (font units point up, SVG points down) and move to baseline.
-        glyphs[name].draw(TransformPen(pen, (1, 0, 0, -1, x, ascent)))
-        x += hmtx[name][0] + upem * WORDMARK_TRACKING
-    width = x - upem * WORDMARK_TRACKING
-    # 'y' descends below the baseline: include it.
-    descent = -min(0, font["hhea"].descent) * 0.75
-    return pen.getCommands(), width, ascent + descent
+        # Font units point up; flip so y points down with the baseline at y=0.
+        t = (1, 0, 0, -1, x, 0)
+        glyphs[name].draw(TransformPen(pen, t))
+        glyphs[name].draw(TransformPen(bounds, t))
+        x += glyphs[name].width + upem * WORDMARK_TRACKING
+    x0, y0, x1, y1 = bounds.bounds
+    return Wordmark(pen.getCommands(), x0, y0, x1, y1, cap_top=-cap, baseline=0, is_path=True)
 
 
 def wordmark_source():
     src = first_file(ASSETS / "wordmark", {".svg"})
     if src:
-        log(f"wordmark: {src.relative_to(ROOT)}")
+        log(f"wordmark: {src.relative_to(ROOT)} (aligned by its viewBox)")
         text = src.read_text()
-        vb = re.search(r'viewBox="([^"]+)"', text).group(1).split()
+        vx, vy, vw, vh = (float(v) for v in re.search(r'viewBox="([^"]+)"', text).group(1).split())
         body = re.sub(r"^.*?<svg[^>]*>", "", text, count=1, flags=re.S)
         body = re.sub(r"</svg>\s*$", "", body.strip(), flags=re.S)
-        return ("svg", body, float(vb[0]), float(vb[1]), float(vb[2]), float(vb[3]))
+        return Wordmark(body, vx, vy, vx + vw, vy + vh, cap_top=vy, baseline=vy + vh, is_path=False)
     log(f"wordmark: generating '{WORDMARK_TEXT}' from {Path(WORDMARK_FONT).name}")
-    d, w, h = generated_wordmark()
-    return ("path", d, 0.0, 0.0, w, h)
+    return generated_wordmark()
 
 
-def lockup_svg(logo_svg, wordmark, color=None, symbolic=False):
-    """Logo stacked above the wordmark, as one SVG.
+def svg_inner(svg_text):
+    body = re.sub(r"^.*?<svg[^>]*>", "", svg_text, count=1, flags=re.S)
+    body = re.sub(r"</svg>\s*$", "", body.strip(), flags=re.S)
+    return re.sub(r"<!--.*?-->", "", body, flags=re.S)
 
-    color: fill for both parts (None keeps the logo's own colors, wordmark white).
-    symbolic: use the ColorScheme-Text class so Plasma recolors it.
+
+def recolor(body, fill, cls):
+    body = re.sub(r'(fill|stroke)="(?!none)[^"]*"', rf'\1="{fill}"', body)
+    return re.sub(r"<(path|circle|rect|polygon|ellipse|line|polyline)\b", rf"<\1{cls}", body)
+
+
+def lockup_svg(logo_svg, wm, symbolic=False):
+    """Horizontal lockup: logo left, wordmark right.
+
+    The wordmark's cap height is LOCKUP_CAP_HEIGHT x the logo height and is
+    centered on the logo; descenders (the y) hang below, as in normal type.
+    symbolic=True uses the ColorScheme-Text class so Plasma recolors it;
+    otherwise everything is white (for dark backgrounds).
     """
-    lvb = [float(v) for v in re.search(r'viewBox="([^"]+)"', logo_svg).group(1).split()]
-    logo_body = re.sub(r"^.*?<svg[^>]*>", "", logo_svg, count=1, flags=re.S)
-    logo_body = re.sub(r"</svg>\s*$", "", logo_body.strip(), flags=re.S)
-    logo_body = re.sub(r"<!--.*?-->", "", logo_body, flags=re.S)
-    kind, wbody, wx, wy, ww, wh = wordmark
-    logo_w, logo_h = lvb[2], lvb[3]
-    # Wordmark 1.05x the logo width, below a gap of 24% of the logo height.
-    wm_w = logo_w * 1.05
-    scale = wm_w / ww
-    wm_h = wh * scale
-    gap = logo_h * 0.24
-    total_w = max(logo_w, wm_w)
-    total_h = logo_h + gap + wm_h
-    margin = total_w * 0.05
-    logo_x = (total_w - logo_w) / 2
-    wm_x = (total_w - wm_w) / 2
-    fill = "currentColor" if symbolic else (color or "#FFFFFF")
+    lx, ly, lw, lh = (float(v) for v in re.search(r'viewBox="([^"]+)"', logo_svg).group(1).split())
+    fill = "currentColor" if symbolic else "#FFFFFF"
     cls = ' class="ColorScheme-Text"' if symbolic else ""
-    if symbolic or color:
-        logo_body = re.sub(r'(fill|stroke)="(?!none)[^"]*"', rf'\1="{fill}"', logo_body)
-        logo_body = re.sub(r"<(path|circle|rect|polygon|ellipse|line|polyline)\b", rf"<\1{cls}", logo_body)
-    if kind == "path":
-        wm = f'<path{cls} fill="{fill}" d="{wbody}"/>'
+    logo_body = recolor(svg_inner(logo_svg), fill, cls)
+
+    cap = wm.baseline - wm.cap_top
+    scale = lh * LOCKUP_CAP_HEIGHT / cap
+    wm_x = lw + lh * LOCKUP_GAP - wm.x0 * scale          # ink starts right after the gap
+    wm_y = (lh - cap * scale) / 2 - wm.cap_top * scale    # cap block centered on the logo
+    ink_bottom = wm_y + wm.y1 * scale
+    ink_top = wm_y + wm.y0 * scale
+    width = wm_x + wm.x1 * scale
+    top = min(0.0, ink_top)
+    bottom = max(lh, ink_bottom)
+    m = lh * LOCKUP_MARGIN
+    vb = (-m, top - m, width + 2 * m, bottom - top + 2 * m)
+
+    if wm.is_path:
+        wm_body = f'<path{cls} fill="{fill}" d="{wm.body}"/>'
     else:
-        wm = re.sub(r'(fill|stroke)="(?!none)[^"]*"', rf'\1="{fill}"', wbody) if (symbolic or color) else wbody
+        wm_body = recolor(wm.body, fill, cls)
     style = ('<style id="current-color-scheme" type="text/css">'
              ".ColorScheme-Text { color:#232629; }</style>\n  ") if symbolic else ""
     return (
-        f'<svg xmlns="http://www.w3.org/2000/svg" '
-        f'viewBox="{-margin:.2f} {-margin:.2f} {total_w + 2 * margin:.2f} {total_h + 2 * margin:.2f}" '
-        f'width="{total_w + 2 * margin:.0f}" height="{total_h + 2 * margin:.0f}">\n  {style}'
-        f'<g transform="translate({logo_x - lvb[0]:.2f} {-lvb[1]:.2f})">{logo_body}</g>\n  '
-        f'<g transform="translate({wm_x:.2f} {logo_h + gap:.2f}) scale({scale:.5f}) translate({-wx:.2f} {-wy:.2f})">{wm}</g>\n'
+        '<svg xmlns="http://www.w3.org/2000/svg" '
+        f'viewBox="{vb[0]:.2f} {vb[1]:.2f} {vb[2]:.2f} {vb[3]:.2f}" '
+        f'width="{vb[2]:.0f}" height="{vb[3]:.0f}">\n  {style}'
+        f'<g transform="translate({-lx:.2f} {-ly:.2f})">{logo_body}</g>\n  '
+        f'<g transform="translate({wm_x:.2f} {wm_y:.2f}) scale({scale:.5f})">{wm_body}</g>\n'
         "</svg>\n"
     )
 
 
 def build_lockups(logo_svg):
-    wordmark = wordmark_source()
+    wm = wordmark_source()
     apps = BRANDING / "usr/share/icons/hicolor/scalable/apps"
     # About page (System Settings > About this System): recolorable.
-    (apps / "raynux-logo-wordmark-symbolic.svg").write_text(lockup_svg(logo_svg, wordmark, symbolic=True))
-    # Full-color (white) version, for dark backgrounds.
-    white = lockup_svg(logo_svg, wordmark)
+    (apps / "raynux-logo-wordmark-symbolic.svg").write_text(lockup_svg(logo_svg, wm, symbolic=True))
+    # White version, for dark backgrounds.
+    white = lockup_svg(logo_svg, wm)
     (apps / "raynux-logo-wordmark.svg").write_text(white)
-    # Plymouth boot splash.
+    # Plymouth boot splash: rendered large; the script scales it down.
     ply = BRANDING / "usr/share/plymouth/themes/raynux"
     ply.mkdir(parents=True, exist_ok=True)
     tmp = ply / "logo.svg.tmp"
     tmp.write_text(white)
-    subprocess.run(["rsvg-convert", "-h", "480", "--keep-aspect-ratio", "-o", str(ply / "logo.png"), str(tmp)],
+    subprocess.run(["rsvg-convert", "-h", "320", "--keep-aspect-ratio", "-o", str(ply / "logo.png"), str(tmp)],
                    check=True)
     tmp.unlink()
     optimize_png(ply / "logo.png")
