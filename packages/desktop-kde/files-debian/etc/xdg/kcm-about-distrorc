@@ -1,0 +1,6 @@
+# Raynux: System Settings > About this System.
+# LogoPath takes an icon name (like os-release LOGO=); the symbolic icon is
+# recolored to match light and dark themes.
+[General]
+LogoPath=raynux-logo-wordmark-symbolic
+Variant=Raynux Desktop (based on Debian)

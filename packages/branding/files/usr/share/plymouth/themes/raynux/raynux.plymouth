@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Raynux
+Description=Raynux boot splash: logo and wordmark with a progress bar
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/raynux
+ScriptFile=/usr/share/plymouth/themes/raynux/raynux.script

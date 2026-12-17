@@ -159,6 +159,144 @@ def build_icons(svg_text):
     log(f"icons: raynet-logo (svg + {len(ICON_SIZES)} png sizes) and raynet-logo-symbolic")
 
 
+# ------------------------------------------------------------------- wordmark
+
+# The "Raynux" wordmark is set in Noto Sans Bold (SIL Open Font License) and
+# converted to outlines, so no font is needed at runtime. Drop your own
+# wordmark SVG into assets/wordmark/ to replace it.
+WORDMARK_TEXT = "Raynux"
+WORDMARK_FONT = "/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf"
+WORDMARK_TRACKING = 0.04  # extra letter spacing, as a fraction of units-per-em
+
+
+def generated_wordmark():
+    """Return (path_d, width, height) of WORDMARK_TEXT as outlines, y pointing down."""
+    from fontTools.pens.svgPathPen import SVGPathPen
+    from fontTools.pens.transformPen import TransformPen
+    from fontTools.ttLib import TTFont
+
+    font = TTFont(WORDMARK_FONT)
+    upem = font["head"].unitsPerEm
+    cmap = font.getBestCmap()
+    glyphs = font.getGlyphSet()
+    hmtx = font["hmtx"]
+    ascent = font["OS/2"].sCapHeight or font["hhea"].ascent
+    descent = 0  # no descenders in "Raynux" except y; keep the baseline box
+    pen = SVGPathPen(glyphs)
+    x = 0
+    for ch in WORDMARK_TEXT:
+        name = cmap[ord(ch)]
+        # Flip y (font units point up, SVG points down) and move to baseline.
+        glyphs[name].draw(TransformPen(pen, (1, 0, 0, -1, x, ascent)))
+        x += hmtx[name][0] + upem * WORDMARK_TRACKING
+    width = x - upem * WORDMARK_TRACKING
+    # 'y' descends below the baseline: include it.
+    descent = -min(0, font["hhea"].descent) * 0.75
+    return pen.getCommands(), width, ascent + descent
+
+
+def wordmark_source():
+    src = first_file(ASSETS / "wordmark", {".svg"})
+    if src:
+        log(f"wordmark: {src.relative_to(ROOT)}")
+        text = src.read_text()
+        vb = re.search(r'viewBox="([^"]+)"', text).group(1).split()
+        body = re.sub(r"^.*?<svg[^>]*>", "", text, count=1, flags=re.S)
+        body = re.sub(r"</svg>\s*$", "", body.strip(), flags=re.S)
+        return ("svg", body, float(vb[0]), float(vb[1]), float(vb[2]), float(vb[3]))
+    log(f"wordmark: generating '{WORDMARK_TEXT}' from {Path(WORDMARK_FONT).name}")
+    d, w, h = generated_wordmark()
+    return ("path", d, 0.0, 0.0, w, h)
+
+
+def lockup_svg(logo_svg, wordmark, color=None, symbolic=False):
+    """Logo stacked above the wordmark, as one SVG.
+
+    color: fill for both parts (None keeps the logo's own colors, wordmark white).
+    symbolic: use the ColorScheme-Text class so Plasma recolors it.
+    """
+    lvb = [float(v) for v in re.search(r'viewBox="([^"]+)"', logo_svg).group(1).split()]
+    logo_body = re.sub(r"^.*?<svg[^>]*>", "", logo_svg, count=1, flags=re.S)
+    logo_body = re.sub(r"</svg>\s*$", "", logo_body.strip(), flags=re.S)
+    logo_body = re.sub(r"<!--.*?-->", "", logo_body, flags=re.S)
+    kind, wbody, wx, wy, ww, wh = wordmark
+    logo_w, logo_h = lvb[2], lvb[3]
+    # Wordmark 1.05x the logo width, below a gap of 24% of the logo height.
+    wm_w = logo_w * 1.05
+    scale = wm_w / ww
+    wm_h = wh * scale
+    gap = logo_h * 0.24
+    total_w = max(logo_w, wm_w)
+    total_h = logo_h + gap + wm_h
+    margin = total_w * 0.05
+    logo_x = (total_w - logo_w) / 2
+    wm_x = (total_w - wm_w) / 2
+    fill = "currentColor" if symbolic else (color or "#FFFFFF")
+    cls = ' class="ColorScheme-Text"' if symbolic else ""
+    if symbolic or color:
+        logo_body = re.sub(r'(fill|stroke)="(?!none)[^"]*"', rf'\1="{fill}"', logo_body)
+        logo_body = re.sub(r"<(path|circle|rect|polygon|ellipse|line|polyline)\b", rf"<\1{cls}", logo_body)
+    if kind == "path":
+        wm = f'<path{cls} fill="{fill}" d="{wbody}"/>'
+    else:
+        wm = re.sub(r'(fill|stroke)="(?!none)[^"]*"', rf'\1="{fill}"', wbody) if (symbolic or color) else wbody
+    style = ('<style id="current-color-scheme" type="text/css">'
+             ".ColorScheme-Text { color:#232629; }</style>\n  ") if symbolic else ""
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" '
+        f'viewBox="{-margin:.2f} {-margin:.2f} {total_w + 2 * margin:.2f} {total_h + 2 * margin:.2f}" '
+        f'width="{total_w + 2 * margin:.0f}" height="{total_h + 2 * margin:.0f}">\n  {style}'
+        f'<g transform="translate({logo_x - lvb[0]:.2f} {-lvb[1]:.2f})">{logo_body}</g>\n  '
+        f'<g transform="translate({wm_x:.2f} {logo_h + gap:.2f}) scale({scale:.5f}) translate({-wx:.2f} {-wy:.2f})">{wm}</g>\n'
+        "</svg>\n"
+    )
+
+
+def build_lockups(logo_svg):
+    wordmark = wordmark_source()
+    apps = BRANDING / "usr/share/icons/hicolor/scalable/apps"
+    # About page (System Settings > About this System): recolorable.
+    (apps / "raynux-logo-wordmark-symbolic.svg").write_text(lockup_svg(logo_svg, wordmark, symbolic=True))
+    # Full-color (white) version, for dark backgrounds.
+    white = lockup_svg(logo_svg, wordmark)
+    (apps / "raynux-logo-wordmark.svg").write_text(white)
+    # Plymouth boot splash.
+    ply = BRANDING / "usr/share/plymouth/themes/raynux"
+    ply.mkdir(parents=True, exist_ok=True)
+    tmp = ply / "logo.svg.tmp"
+    tmp.write_text(white)
+    subprocess.run(["rsvg-convert", "-h", "480", "--keep-aspect-ratio", "-o", str(ply / "logo.png"), str(tmp)],
+                   check=True)
+    tmp.unlink()
+    optimize_png(ply / "logo.png")
+    log("lockup: raynux-logo-wordmark(-symbolic) icons and plymouth logo.png")
+
+
+def build_plymouth_widgets(colors):
+    """Small images the Plymouth script theme uses: progress bar, password box, bullet."""
+    ply = BRANDING / "usr/share/plymouth/themes/raynux"
+    ply.mkdir(parents=True, exist_ok=True)
+    white = (255, 255, 255, 255)
+    accent = hex_to_rgb(colors["accent-light"]) + (255,)
+    Image.new("RGBA", (4, 4), (255, 255, 255, 60)).save(ply / "progress-track.png")
+    Image.new("RGBA", (4, 4), accent).save(ply / "progress-bar.png")
+    box = Image.new("RGBA", (320, 44), (0, 0, 0, 0))
+    ImageDraw.Draw(box).rounded_rectangle([0, 0, 319, 43], radius=8, fill=(255, 255, 255, 40),
+                                          outline=(255, 255, 255, 160), width=2)
+    box.save(ply / "entry.png")
+    bullet = Image.new("RGBA", (14, 14), (0, 0, 0, 0))
+    ImageDraw.Draw(bullet).ellipse([1, 1, 12, 12], fill=white)
+    bullet.save(ply / "bullet.png")
+    lock = Image.new("RGBA", (28, 32), (0, 0, 0, 0))
+    dl = ImageDraw.Draw(lock)
+    dl.rounded_rectangle([5, 1, 22, 20], radius=8, outline=white, width=3)
+    dl.rounded_rectangle([0, 13, 27, 31], radius=4, fill=white)
+    lock.save(ply / "lock.png")
+    for f in ply.glob("*.png"):
+        optimize_png(f)
+    log("plymouth: widget images")
+
+
 # ---------------------------------------------------------------------- wallpapers
 
 def gradient(size, top, bottom, glow=None):
@@ -322,7 +460,8 @@ def build_color_scheme(colors):
 def render_templates(colors):
     """Render packages/**/*.in templates, replacing @COLOR_<KEY>@ placeholders.
 
-    @COLOR_ACCENT@ -> #38758C, @COLOR_ACCENT_RGB@ -> 56,117,140 (same for every key).
+    @COLOR_ACCENT@ -> #38758C, @COLOR_ACCENT_RGB@ -> 56,117,140,
+    @COLOR_ACCENT_FRAC@ -> 0.220, 0.459, 0.549 (same for every key).
     """
     for tpl in sorted(PKG.rglob("*.in")):
         text = tpl.read_text()
@@ -330,6 +469,7 @@ def render_templates(colors):
             name = key.upper().replace("-", "_")
             text = text.replace(f"@COLOR_{name}@", value)
             text = text.replace(f"@COLOR_{name}_RGB@", ",".join(str(v) for v in hex_to_rgb(value)))
+            text = text.replace(f"@COLOR_{name}_FRAC@", ", ".join(f"{v / 255:.3f}" for v in hex_to_rgb(value)))
         leftover = re.findall(r"@COLOR_[A-Z_]+@", text)
         if leftover:
             raise SystemExit(f"{tpl}: unknown color placeholders {leftover}")
@@ -341,6 +481,8 @@ def main():
     colors = read_colors()
     svg_text, _ = logo_source()
     build_icons(svg_text)
+    build_lockups(svg_text)
+    build_plymouth_widgets(colors)
     wallpaper = build_default_wallpaper(colors)
     build_boot_splashes(wallpaper)
     build_extra_wallpapers(colors)

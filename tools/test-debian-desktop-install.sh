@@ -38,6 +38,17 @@ else
     echo "FAIL: ufw not enabled"; fail=1
 fi
 
+if [ "$(plymouth-set-default-theme)" = raynux ]; then
+    echo "ok:   plymouth theme is raynux"
+else
+    echo "FAIL: plymouth theme is $(plymouth-set-default-theme)"; fail=1
+fi
+for f in /etc/xdg/kcm-about-distrorc /usr/share/icons/hicolor/scalable/apps/raynux-logo-wordmark-symbolic.svg \
+         /usr/share/plymouth/themes/raynux/raynux.script /usr/share/raynux/grub/background.jpg \
+         /etc/default/grub.d/raynux-background.cfg; do
+    if [ -e "$f" ]; then echo "ok:   $f"; else echo "FAIL: missing $f"; fail=1; fi
+done
+
 # PackageKit masking: pull it in and check the trigger masks it.
 apt-get install -y -qq --no-install-recommends packagekit >/dev/null
 if [ "$(readlink /etc/systemd/system/packagekit.service)" = /dev/null ]; then

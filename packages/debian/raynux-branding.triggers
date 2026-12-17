@@ -1,0 +1,2 @@
+# Plymouth installed after raynux-branding: set the theme then.
+interest-noawait /usr/sbin/plymouth-set-default-theme

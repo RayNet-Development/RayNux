@@ -23,6 +23,6 @@ lb config noauto \
     --iso-application "Raynux Desktop" \
     --iso-publisher "Raynux" \
     --iso-volume "RAYNUX_DESKTOP" \
-    --bootappend-live "boot=live components username=live hostname=raynux quiet" \
+    --bootappend-live "boot=live components username=live hostname=raynux quiet splash" \
     --chroot-squashfs-compression-type zstd \
     "${@}"

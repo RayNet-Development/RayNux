@@ -57,6 +57,8 @@ Depends: raynux-common (= ${source:Version}),
          gwenview,
          okular,
          firefox-esr,
+         kinfocenter,
+         plymouth,
          plasma-firewall,
          ufw,
 # --- session plumbing (normally pulled in by Recommends) ---------------
@@ -80,6 +82,7 @@ Description: Raynux Desktop: a stripped KDE Plasma desktop (based on Debian)
   - PackageKit masked if a dependency pulls it in (raynux-flatpak
     unmasks it so Discover works)
   - ufw firewall enabled (incoming denied)
+  - Raynux boot splash (Plymouth) and About this System branding
 
 Package: raynux-calamares-config
 Architecture: all
