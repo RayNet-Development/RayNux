@@ -67,8 +67,12 @@ jobs:
           path: out/debian
       - name: Build ISO with live-build (privileged Debian container)
         run: |
-          docker run --rm --privileged -v "$PWD:/src" -w /src debian:trixie bash -c '
+          docker run --rm --privileged -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" -v "$PWD:/src" -w /src debian:trixie bash -c '
             set -e
+            # The build runs as root; hand out/ back to the runner user so the
+            # following steps can write to it (even if the build fails).
+            mkdir -p /src/out
+            trap "chown -R \"\$HOST_UID:\$HOST_GID\" /src/out" EXIT
             apt-get update -qq
             DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
               live-build debootstrap xorriso squashfs-tools mtools dosfstools cpio \
