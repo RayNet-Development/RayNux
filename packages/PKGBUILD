@@ -19,7 +19,7 @@ pkgname=(
 if [[ -f "$startdir/keys/raynux-archive-key.asc" ]]; then
     pkgname+=(raynux-keyring)
 fi
-pkgver=0.1.0
+pkgver=0.2.0
 pkgrel=1
 pkgdesc="Raynux configuration packages (based on Arch Linux)"
 arch=(any)

@@ -1,3 +1,16 @@
+raynux (0.2.0) unstable; urgency=medium
+
+  * Identify as Raynux Stable / Raynux Rolling in os-release.
+  * Fix Wi-Fi: depend on wpasupplicant and wireless-regdb; wider firmware.
+  * Depend on dbus, libpam-systemd, systemd-timesyncd, ca-certificates and
+    linux-sysctl-defaults; DHCP client for the server.
+  * Signed Raynux apt repository and raynux-keyring.
+  * Plymouth: indeterminate activity indicator; logo + wordmark lockup.
+  * Calamares: install GRUB to /EFI/debian for Secure Boot.
+  * New extra wallpapers: Rays, Tide, Ridges, Mist.
+
+ -- Raynux Maintainers <maintainers@raynux.invalid>  Fri, 18 Dec 2026 12:00:00 +0000
+
 raynux (0.1.0) unstable; urgency=medium
 
   * Initial release.
