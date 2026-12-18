@@ -6,8 +6,6 @@ Comment: Raynux is an independent project based on Debian and Arch Linux.
 Files: *
 Copyright: 2026 Raynux Maintainers
 License: GPL-3.0-or-later
-Comment: Default license for Raynux's own configuration and scripts.
- TODO(maintainers): confirm the project license.
 
 Files: branding/files/usr/share/icons/hicolor/*
        branding/files/usr/share/wallpapers/Raynux/*
@@ -16,6 +14,14 @@ Copyright: 2026 RayNet
 License: RayNet-artwork
  The RayNet logo and the Raynux wallpaper are RayNet artwork.
  TODO(maintainers): state the redistribution terms for this artwork.
+
+Files: branding/files/usr/share/icons/hicolor/scalable/apps/raynux-logo-wordmark*.svg
+       branding/files/usr/share/plymouth/themes/raynux/logo.png
+Copyright: 2026 RayNet (logo)
+           2016 The Inter Project Authors (wordmark glyph outlines)
+License: RayNet-artwork and OFL-1.1
+Comment: The "Raynux" wordmark is set in Inter Display SemiBold and converted
+ to outlines by tools/build-assets.py.
 
 Files: branding/files/usr/share/color-schemes/Raynux.colors
 Copyright: Andrew Lake <jamboarder@gmail.com>
@@ -39,6 +45,10 @@ License: GPL-3.0-or-later
 License: LGPL-2.0-or-later
  On Debian systems, the full text of the GNU Library General Public
  License version 2 can be found in /usr/share/common-licenses/LGPL-2.
+
+License: OFL-1.1
+ SIL Open Font License, Version 1.1. On Debian systems the full text can be
+ found in /usr/share/doc/fonts-inter/copyright (package fonts-inter).
 
 License: CC0-1.0
  On Debian systems, the full text of the CC0 1.0 Universal license can be
