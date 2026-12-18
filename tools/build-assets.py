@@ -445,7 +445,7 @@ def build_extra_wallpapers(colors):
             img = Image.open(src).convert("RGB")
             pid = "Raynux-" + re.sub(r"[^A-Za-z0-9]+", "-", src.stem).strip("-")
             write_wallpaper_package(EXTRA / "usr/share/wallpapers" / pid, pid, pid.replace("-", " "),
-                                    img, WALLPAPER_SIZES + [(2560, 1440)],
+                                    img, WALLPAPER_SIZES + [(2560, 1440), (3840, 2160)],
                                     "See /usr/share/doc/raynux-wallpapers-extra/copyright")
             log(f"extra wallpaper: {src.name} -> {pid}")
         return

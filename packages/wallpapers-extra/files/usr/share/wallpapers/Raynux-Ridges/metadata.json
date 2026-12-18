@@ -1,0 +1,12 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "RayNet"
+            }
+        ],
+        "Id": "Raynux-Ridges",
+        "License": "See /usr/share/doc/raynux-wallpapers-extra/copyright",
+        "Name": "Raynux Ridges"
+    }
+}

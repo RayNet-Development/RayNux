@@ -108,7 +108,7 @@ The packages:
 | `raynux-branding` | yes | yes | icons, wallpaper, look-and-feel, color scheme, SDDM and Plymouth themes |
 | `raynux-desktop-kde` | yes | yes | the curated Plasma desktop (dependencies) + telemetry/Baloo/firewall defaults |
 | `raynux-calamares-config` | yes | yes | Calamares settings, modules, `raynux` branding (live media only) |
-| `raynux-wallpapers-extra` | yes | yes | optional extra wallpapers |
+| `raynux-wallpapers-extra` | yes | yes | optional extra wallpapers: Rays, Tide, Ridges, Mist (light) |
 | `raynux-flatpak`, `raynux-snap` | yes | yes | opt-in meta-packages |
 | `raynux-keyring` | no | yes | pacman key for the Raynux repository (built once the key exists) |
 
@@ -244,16 +244,22 @@ results are committed. Package builds therefore need no image tools.
 | Logo (SVG, white on transparent) | `assets/logo/*.svg` | `raynet-logo` icon (SVG + PNG 16-512 px), `raynet-logo-symbolic`, Kickoff icon |
 | Wordmark (SVG), optional | `assets/wordmark/*.svg` | replaces the generated "Raynux" wordmark (Inter Display SemiBold outlines, placed right of the logo) |
 | Default wallpaper (PNG/JPEG/WebP) | `assets/wallpapers/` (first file) | `/usr/share/wallpapers/Raynux/` (several sizes), lock screen, SDDM, Calamares, boot menus, GRUB |
-| Extra wallpapers | `assets/wallpapers-extra/` | `raynux-wallpapers-extra` (one Plasma wallpaper package each) |
+| Extra wallpapers | `assets/wallpapers-extra/` | `raynux-wallpapers-extra` (one Plasma wallpaper package each, up to 4K) |
 | Colors | `assets/brand.md` (`- key: #RRGGBB` lines) | Plasma color scheme accent, SDDM, Calamares sidebar, Plymouth |
 
 Then regenerate and commit:
 
 ```bash
 docker run --rm -v "$PWD:/src" -w /src debian:trixie bash -c \
-  'apt-get update && apt-get install -y --no-install-recommends python3-pil python3-fonttools fonts-inter \
-     fonts-noto-core librsvg2-bin optipng && python3 tools/build-assets.py'
+  'apt-get update && apt-get install -y --no-install-recommends make python3-pil python3-fonttools fonts-inter \
+     fonts-noto-core librsvg2-bin optipng && make assets'
 ```
+
+The four extra wallpapers are original procedural artwork made by
+`tools/make-extra-wallpapers.py` (brand colors plus the logo). To re-render
+them, for example after changing `assets/brand.md` or the logo, add
+`python3-numpy` to the install line and run `make wallpapers` instead of
+`make assets`.
 
 If a source is missing, the generator makes a clearly named `placeholder-*`
 asset (a simple ring mark or a gradient) and lists it in
