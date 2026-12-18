@@ -1,7 +1,12 @@
 // Raynux Plymouth theme (script module).
 // Black background, the logo + wordmark lockup in the center, a thin
-// progress bar below it, and an image-only password prompt for encrypted
-// disks. The progress bar color comes from assets/brand.md (`make assets`).
+// activity indicator below it, and an image-only password prompt for
+// encrypted disks. The indicator color comes from assets/brand.md
+// (`make assets`).
+//
+// The indicator is indeterminate on purpose: Plymouth's boot progress is an
+// estimate from earlier boots (and a guess on the first boot), so a filling
+// bar usually ends half-full when the desktop starts.
 
 Window.SetBackgroundTopColor(0, 0, 0);
 Window.SetBackgroundBottomColor(0, 0, 0);
@@ -36,12 +41,29 @@ fill.original = Image("progress-bar.png");
 fill.sprite = Sprite();
 fill.sprite.SetPosition(bar.x, bar.y, 3);
 
-fun progress_callback(duration, progress) {
-    w = Math.Int(bar.w * progress);
-    if (w < 1) w = 1;
-    fill.sprite.SetImage(fill.original.Scale(w, bar.h));
+// A highlight 30% of the track wide glides across it and back, eased,
+// once every ~2 s (the refresh function runs at about 50 frames a second).
+seg.w = Math.Int(bar.w * 0.3);
+global.frame = 0;
+global.indicator_on = 1;
+global.last_w = -1;
+
+fun refresh_callback() {
+    if (!global.indicator_on) return;
+    global.frame++;
+    period = 100;
+    phase = (global.frame % (2 * period)) / period;   // 0..2: out and back
+    if (phase > 1) phase = 2 - phase;
+    eased = (1 - Math.Cos(phase * 3.14159265)) / 2;
+    left = Math.Int(eased * (bar.w - seg.w));
+    w = seg.w;
+    if (w != global.last_w) {
+        fill.sprite.SetImage(fill.original.Scale(w, bar.h));
+        global.last_w = w;
+    }
+    fill.sprite.SetX(bar.x + left);
 }
-Plymouth.SetBootProgressFunction(progress_callback);
+Plymouth.SetRefreshFunction(refresh_callback);
 
 // --- password prompt (LUKS) --------------------------------------------
 lock.image = Image("lock.png");
@@ -61,6 +83,7 @@ fun set_prompt_visible(v) {
     prompt.entry.SetOpacity(v);
     track.sprite.SetOpacity(1 - v);
     fill.sprite.SetOpacity(1 - v);
+    global.indicator_on = 1 - v;
     if (!v) {
         for (i = 0; i < global.bullet_count; i++) global.bullets[i].SetOpacity(0);
     }
