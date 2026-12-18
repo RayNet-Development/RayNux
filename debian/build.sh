@@ -1,8 +1,9 @@
 #!/bin/bash
 # Build a Raynux Debian-based ISO with live-build.
 #
-#   sudo debian/build.sh desktop   -> out/iso/raynux-desktop-debian-amd64.hybrid.iso
-#   sudo debian/build.sh server    -> out/iso/raynux-server-debian-amd64.hybrid.iso
+#   sudo debian/build.sh desktop   -> out/iso/raynux-stable-desktop-<version>-amd64.iso
+#   sudo debian/build.sh server    -> out/iso/raynux-stable-server-<version>-amd64.iso
+# <version> comes from packages/VERSION.
 #
 # Needs: a Debian trixie host or container (privileged: live-build mounts
 # proc/sys and uses loop devices), live-build, and the Raynux .debs in
@@ -16,6 +17,7 @@ case "$EDITION" in
 esac
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+VERSION="$(cat "$ROOT/packages/VERSION")"
 DEBS="${DEBS:-$ROOT/out/debian}"
 OUT="${OUT:-$ROOT/out/iso}"
 WORK="${WORK:-$ROOT/out/build/debian-$EDITION}"
@@ -28,6 +30,10 @@ rm -rf "$WORK"
 mkdir -p "$WORK"
 cp -a "$ROOT/debian/common/." "$WORK/"
 cp -a "$ROOT/debian/$EDITION/." "$WORK/"
+
+# Boot menu title with the release version, e.g. "Raynux Stable 0.2.0".
+sed -i "s/^title-text: .*/title-text: \"Raynux Stable $VERSION\"/" \
+    "$WORK/config/bootloaders/grub-pc/live-theme/theme.txt"
 
 # live-build installs every .deb in packages.chroot, so copy only the
 # Raynux packages that belong in this edition. The opt-in packages
@@ -50,4 +56,5 @@ lb clean --purge >/dev/null 2>&1 || true
 lb build 2>&1 | tee build.log
 
 mkdir -p "$OUT"
-mv -v ./*.iso "$OUT/"
+iso=(./*.iso)
+mv -v "${iso[0]}" "$OUT/raynux-stable-$EDITION-$VERSION-amd64.iso"

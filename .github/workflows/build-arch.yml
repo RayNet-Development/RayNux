@@ -24,6 +24,14 @@ jobs:
           sudo docker image prune --all --force
           df -h /
       - uses: actions/checkout@v4
+      - name: Check the tag matches packages/VERSION
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          version="$(cat packages/VERSION)"
+          if [ "${GITHUB_REF_NAME#v}" != "$version" ]; then
+            echo "::error::tag $GITHUB_REF_NAME does not match packages/VERSION ($version)"
+            exit 1
+          fi
       - name: Build package repository and ISO (privileged archlinux container)
         run: |
           docker run --rm --privileged -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" -v "$PWD:/src" -w /src archlinux:latest bash -c '
@@ -45,9 +53,38 @@ jobs:
           retention-days: 30
       - uses: actions/upload-artifact@v4
         with:
-          name: raynux-desktop-arch-iso
+          name: raynux-rolling-desktop-iso
           path: |
             out/iso/*.iso
             out/iso/SHA256SUMS
           retention-days: 14
           compression-level: 0
+
+  release:
+    name: Attach ISOs to the GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: iso
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: raynux-*-iso
+          path: release
+          merge-multiple: true
+      - name: Create or update the release and upload the ISOs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd release
+          sha256sum ./*.iso | sed 's| \./| |' > SHA256SUMS-arch.txt
+          cat SHA256SUMS-arch.txt
+          # The Debian and Arch workflows both upload to the same release;
+          # whichever finishes first creates it.
+          if ! gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release create "$GITHUB_REF_NAME" --title "Raynux $GITHUB_REF_NAME" \
+              --notes-file ../.github/release-notes.md || true
+          fi
+          gh release upload "$GITHUB_REF_NAME" ./*.iso SHA256SUMS-arch.txt --clobber

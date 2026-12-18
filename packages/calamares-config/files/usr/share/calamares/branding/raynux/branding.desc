@@ -1,8 +1,8 @@
 ---
 # Raynux installer branding. Generated from branding.desc.in by
 # `make assets` (colors come from assets/brand.md). The package build
-# fills in the product name: "Raynux Stable" (Debian) or "Raynux Rolling"
-# (Arch), matching os-release.
+# fills in the product name, "Raynux Stable" (Debian) or "Raynux Rolling"
+# (Arch), matching os-release, and the version from packages/VERSION.
 componentName:  raynux
 
 welcomeStyleCalamares:  true
@@ -16,10 +16,10 @@ navigation:             widget
 strings:
     productName:         "@RAYNUX_NAME@"
     shortProductName:    "Raynux"
-    version:             ""
-    shortVersion:        ""
-    versionedName:       "@RAYNUX_NAME@ Desktop"
-    shortVersionedName:  "Raynux"
+    version:             "@RAYNUX_VERSION@"
+    shortVersion:        "@RAYNUX_VERSION@"
+    versionedName:       "@RAYNUX_NAME@ Desktop @RAYNUX_VERSION@"
+    shortVersionedName:  "Raynux @RAYNUX_VERSION@"
     bootloaderEntryName: "Raynux"
     productUrl:          ""
     supportUrl:          ""

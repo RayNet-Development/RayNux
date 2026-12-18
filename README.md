@@ -200,6 +200,40 @@ Debian/Arch versions match, and enforces the debloat rules.
 
 ISOs and packages are also uploaded as workflow artifacts.
 
+## Releases and versions
+
+The release version lives in `packages/VERSION` (currently in sync with
+`packages/debian/changelog` and `pkgver` in `packages/PKGBUILD`; `make lint`
+checks they match). It shows up in:
+
+- the package versions (`raynux-*` 0.2.0, ...), so installed systems see
+  new releases as updates
+- the ISO names:
+  - `raynux-stable-desktop-<version>-amd64.iso`
+  - `raynux-stable-server-<version>-amd64.iso`
+  - `raynux-rolling-desktop-<version>-<build date>-x86_64.iso` (the rolling
+    edition is rebuilt monthly)
+- the installer ("Raynux Stable Desktop 0.2.0") and the boot menu titles
+  ("Raynux Stable 0.2.0", "Raynux Rolling 0.2.0")
+
+To release:
+
+```bash
+tools/bump-version.sh 0.3.0 "What changed"
+git commit -am "Release 0.3.0" && git push
+git tag v0.3.0 && git push origin v0.3.0
+```
+
+The tag builds all three ISOs, publishes the package repositories, and
+attaches the ISOs plus `SHA256SUMS-debian.txt` / `SHA256SUMS-arch.txt` to a
+GitHub Release named "Raynux v0.3.0". Tag builds stop early if the tag does
+not match `packages/VERSION`. GitHub limits release files to 2 GiB; the
+Arch ISO is just under that (about 2.06 GB), so keep an eye on its size.
+
+Tags can also be created from a phone: on GitHub, **Releases → Draft a new
+release → Choose a tag**, type `v0.3.0`, target `main`, and publish. The
+build then attaches the ISOs to that release.
+
 ## Package repositories
 
 Signed repositories on GitHub Pages carry every `raynux-*` package,

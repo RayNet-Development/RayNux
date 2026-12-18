@@ -22,6 +22,14 @@ jobs:
           apt-get install -y -qq --no-install-recommends \
             git ca-certificates build-essential debhelper devscripts lintian
       - uses: actions/checkout@v4
+      - name: Check the tag matches packages/VERSION
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          version="$(cat packages/VERSION)"
+          if [ "${GITHUB_REF_NAME#v}" != "$version" ]; then
+            echo "::error::tag $GITHUB_REF_NAME does not match packages/VERSION ($version)"
+            exit 1
+          fi
       - name: Build packages
         run: tools/build-debs.sh
       - name: Lintian
@@ -83,9 +91,38 @@ jobs:
         run: cd out/iso && sha256sum *.iso | tee SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
-          name: raynux-${{ matrix.edition }}-debian-iso
+          name: raynux-stable-${{ matrix.edition }}-iso
           path: |
             out/iso/*.iso
             out/iso/SHA256SUMS
           retention-days: 14
           compression-level: 0
+
+  release:
+    name: Attach ISOs to the GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: iso
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: raynux-*-iso
+          path: release
+          merge-multiple: true
+      - name: Create or update the release and upload the ISOs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd release
+          sha256sum ./*.iso | sed 's| \./| |' > SHA256SUMS-debian.txt
+          cat SHA256SUMS-debian.txt
+          # The Debian and Arch workflows both upload to the same release;
+          # whichever finishes first creates it.
+          if ! gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release create "$GITHUB_REF_NAME" --title "Raynux $GITHUB_REF_NAME" \
+              --notes-file ../.github/release-notes.md || true
+          fi
+          gh release upload "$GITHUB_REF_NAME" ./*.iso SHA256SUMS-debian.txt --clobber

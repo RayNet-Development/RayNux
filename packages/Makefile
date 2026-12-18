@@ -15,6 +15,7 @@ DISTRO   ?= debian
 # Public key of the hosted Raynux repositories (see keys/README.md).
 REPO_KEY := keys/raynux-archive-key.asc
 REPO_URL := https://raynet-development.github.io/RayNux
+VERSION  := $(shell cat VERSION)
 DESTDIR  ?=
 PACKAGES := common server branding desktop-kde calamares-config wallpapers-extra flatpak snap
 
@@ -66,7 +67,7 @@ $(addprefix install-,$(PACKAGES)): install-%:
 	@if [ "$*" = calamares-config ]; then \
 	    sed -i -e 's/^  - "@INITRAMFS_CFG@"$$/  - $(INITRAMFS_CFG)/' -e 's/^  - "@INITRAMFS@"$$/  - $(INITRAMFS)/' \
 	        "$(DESTDIR)/etc/calamares/settings.conf"; \
-	    sed -i 's/@RAYNUX_NAME@/$(RAYNUX_NAME)/g' \
+	    sed -i -e 's/@RAYNUX_NAME@/$(RAYNUX_NAME)/g' -e 's/@RAYNUX_VERSION@/$(VERSION)/g' \
 	        "$(DESTDIR)/usr/share/calamares/branding/raynux/branding.desc"; \
 	fi
 
