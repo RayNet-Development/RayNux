@@ -31,8 +31,9 @@ tmp="$(mktemp "${dest}.XXXXXX")"
     printf 'NAME="%s"\n' "$name"
     printf 'ID=raynux\n'
     printf 'ID_LIKE=%s\n' "$base_id"
-    # Keep the base's version information unchanged.
-    grep -E '^(VERSION|VERSION_ID|VERSION_CODENAME|DEBIAN_VERSION_FULL|BUILD_ID|IMAGE_ID|IMAGE_VERSION)=' "$src" || true
+    # Keep the base's version information. Live-image markers (IMAGE_ID,
+    # IMAGE_VERSION, added by archiso) are dropped: installed systems are not images.
+    grep -E '^(VERSION|VERSION_ID|VERSION_CODENAME|DEBIAN_VERSION_FULL|BUILD_ID)=' "$src" || true
     printf 'HOME_URL="%s"\n' "$url"
     printf 'SUPPORT_URL="%s"\n' "$url"
     printf 'BUG_REPORT_URL="%s/issues"\n' "$url"

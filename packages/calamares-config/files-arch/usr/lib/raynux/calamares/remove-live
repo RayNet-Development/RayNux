@@ -32,6 +32,9 @@ rm -f /etc/systemd/system/raynux-live-setup.service \
       /usr/local/bin/raynux-live-setup
 rm -rf /etc/systemd/system/getty@tty1.service.d
 
+# archiso marks the live image in os-release; the installed system is not one.
+sed -i '/^IMAGE_ID=/d; /^IMAGE_VERSION=/d' /usr/lib/os-release
+
 # The live medium's local [raynux] repository does not exist after install.
 sed -i '/^# BEGIN raynux-live-repo/,/^# END raynux-live-repo/d' /etc/pacman.conf
 
