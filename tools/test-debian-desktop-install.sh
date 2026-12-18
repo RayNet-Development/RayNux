@@ -39,6 +39,13 @@ else
     echo "FAIL: ufw not enabled"; fail=1
 fi
 
+for p in wpasupplicant wireless-regdb; do
+    if dpkg-query -W -f='${db:Status-Abbrev}' "$p" 2>/dev/null | grep -q '^ii'; then
+        echo "ok:   $p installed (Wi-Fi)"
+    else
+        echo "FAIL: $p missing (Wi-Fi will not work)"; fail=1
+    fi
+done
 if [ "$(plymouth-set-default-theme)" = raynux ]; then
     echo "ok:   plymouth theme is raynux"
 else

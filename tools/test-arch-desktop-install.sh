@@ -24,6 +24,9 @@ for f in /etc/xdg/baloofilerc /etc/xdg/KDE/UserFeedback.conf /usr/lib/firefox/di
          /usr/share/sddm/themes/breeze/Main.qml; do
     if [ -e "$f" ]; then echo "ok:   $f"; else echo "FAIL: missing $f"; fail=1; fi
 done
+for p in wpa_supplicant wireless-regdb; do
+    if pacman -Q "$p" >/dev/null 2>&1; then echo "ok:   $p installed (Wi-Fi)"; else echo "FAIL: $p missing (Wi-Fi)"; fail=1; fi
+done
 if grep -q '^ENABLED=yes' /etc/ufw/ufw.conf; then echo "ok:   ufw enabled at boot"; else echo "FAIL: ufw not enabled"; fail=1; fi
 theme="$(plymouth-set-default-theme)"
 if [ "$theme" = raynux ]; then echo "ok:   plymouth theme is raynux"; else echo "FAIL: plymouth theme is $theme"; fail=1; fi

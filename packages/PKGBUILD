@@ -64,6 +64,9 @@ package_raynux-desktop-kde() {
         # session plumbing
         kwin xdg-desktop-portal-kde kscreenlocker kwallet-pam sddm-kcm
         kio-extras noto-fonts ttf-hack networkmanager sudo
+        # Wi-Fi regulatory database (channels/power for your country);
+        # wpa_supplicant already comes with networkmanager.
+        wireless-regdb
     )
     backup=(
         etc/xdg/baloofilerc

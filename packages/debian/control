@@ -56,6 +56,11 @@ Depends: raynux-common (= ${source:Version}),
          kscreen,
          powerdevil,
          plasma-nm,
+# Wi-Fi: NetworkManager only Recommends these, so without them Wi-Fi
+# cannot connect (wpasupplicant) or is limited to world-safe channels and
+# power (wireless-regdb).
+         wpasupplicant,
+         wireless-regdb,
          plasma-pa,
          pipewire-audio,
          wireplumber,
