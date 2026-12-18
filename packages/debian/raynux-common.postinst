@@ -3,6 +3,11 @@ set -e
 
 if [ "$1" = "configure" ] && [ -r /usr/lib/os-release.debian ]; then
     /usr/lib/raynux/raynux-os-release /usr/lib/os-release.debian /usr/lib/os-release debian Debian "Raynux Stable"
+    # /etc/os-release must point at it. live-build leaves a regular-file copy
+    # of Debian's os-release there in images (and installers copy images).
+    if [ ! -L /etc/os-release ]; then
+        ln -sfn ../usr/lib/os-release /etc/os-release
+    fi
 fi
 
 # Apply the Raynux GRUB background on an already-installed system. Skipped

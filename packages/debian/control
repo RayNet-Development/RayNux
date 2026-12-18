@@ -8,7 +8,16 @@ Rules-Requires-Root: no
 
 Package: raynux-common
 Architecture: all
-Depends: unattended-upgrades, ${misc:Depends}
+# Base-system pieces Debian normally pulls in through Recommends, which the
+# Raynux images install without (time sync, system bus, logind sessions,
+# TLS certificates, kernel sysctl defaults).
+Depends: unattended-upgrades,
+         dbus,
+         libpam-systemd,
+         systemd-timesyncd,
+         ca-certificates,
+         linux-sysctl-defaults,
+         ${misc:Depends}
 Description: Raynux base configuration (based on Debian)
  Settings shared by every Raynux edition: daily unattended security
  upgrades. Raynux is an independent project based on Debian; it is not
@@ -19,6 +28,8 @@ Architecture: all
 Depends: raynux-common (= ${source:Version}),
          openssh-server,
          ufw,
+# DHCP client for ifupdown (the installer's network configuration).
+         dhcpcd-base,
          ${misc:Depends}
 Description: Raynux Server configuration (based on Debian)
  Minimal headless server setup: OpenSSH with hardened defaults, ufw

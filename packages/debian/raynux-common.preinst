@@ -2,11 +2,16 @@
 set -e
 
 # Raynux identifies itself in os-release(5). base-files owns
-# /usr/lib/os-release, so move Debian's copy aside; postinst generates the
-# Raynux file from it (and apt regenerates it when base-files is upgraded).
+# /usr/lib/os-release, so divert it: base-files updates then go to
+# /usr/lib/os-release.debian, and postinst generates the Raynux file from
+# that. Copy first and divert with --no-rename, so /usr/lib/os-release
+# (from an Essential package) is never missing, not even briefly.
 if [ "$1" = "install" ] || [ "$1" = "upgrade" ]; then
-    dpkg-divert --package raynux-common --add --rename \
-        --divert /usr/lib/os-release.debian /usr/lib/os-release
+    if ! dpkg-divert --list /usr/lib/os-release | grep -q raynux-common; then
+        cp -a /usr/lib/os-release /usr/lib/os-release.debian
+        dpkg-divert --package raynux-common --add --no-rename \
+            --divert /usr/lib/os-release.debian /usr/lib/os-release
+    fi
 fi
 
 #DEBHELPER#

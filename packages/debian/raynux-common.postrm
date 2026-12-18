@@ -1,11 +1,16 @@
 #!/bin/sh
 set -e
 
-# Give /usr/lib/os-release back to base-files.
+# Give /usr/lib/os-release back to base-files: drop the diversion, then put
+# Debian's copy back over the Raynux file (it is never missing in between).
 if [ "$1" = "remove" ] || [ "$1" = "abort-install" ] || [ "$1" = "disappear" ]; then
-    rm -f /usr/lib/os-release
-    dpkg-divert --package raynux-common --remove --rename \
-        --divert /usr/lib/os-release.debian /usr/lib/os-release
+    if dpkg-divert --list /usr/lib/os-release | grep -q raynux-common; then
+        dpkg-divert --package raynux-common --remove --no-rename \
+            --divert /usr/lib/os-release.debian /usr/lib/os-release
+        if [ -e /usr/lib/os-release.debian ]; then
+            mv -f /usr/lib/os-release.debian /usr/lib/os-release
+        fi
+    fi
 fi
 
 #DEBHELPER#
