@@ -39,6 +39,7 @@ sed -i '/^# BEGIN raynux-live-repo/,/^# END raynux-live-repo/d' /etc/pacman.conf
 # installed system its own.
 rm -rf /etc/pacman.d/gnupg
 pacman-key --init
-pacman-key --populate archlinux
+# All installed keyrings: archlinux, plus raynux when raynux-keyring is in.
+pacman-key --populate
 
 echo "remove-live: done"

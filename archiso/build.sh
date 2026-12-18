@@ -20,6 +20,21 @@ rm -rf "$WORK"
 mkdir -p "$PROFILE" "$OUT"
 cp -a "$ROOT/archiso/raynux-desktop/." "$PROFILE/"
 sed -i "s|@RAYNUX_REPO@|$REPO|" "$PROFILE/pacman.conf"
+# Hosted Raynux repository: when the signing key exists, the ISO (and the
+# system installed from it) gets raynux-keyring and a [raynux] repository.
+if [[ -f "$ROOT/packages/keys/raynux-archive-key.asc" ]]; then
+    printf '\n# Raynux repository signing key\nraynux-keyring\n' >> "$PROFILE/packages.x86_64"
+    cat >> "$PROFILE/airootfs/etc/pacman.conf" <<'CONF'
+
+# Raynux packages (raynux-* and opt-ins such as raynux-flatpak, raynux-snap).
+[raynux]
+Server = https://raynet-development.github.io/RayNux/arch/$arch
+CONF
+    echo "Raynux pacman repository enabled"
+else
+    echo "warning: packages/keys/raynux-archive-key.asc missing; ISO built without the Raynux repository" >&2
+fi
+
 # Font for the graphical GRUB menu (UEFI), from the host's grub package.
 if [[ -r /usr/share/grub/unicode.pf2 ]]; then
     cp /usr/share/grub/unicode.pf2 "$PROFILE/grub/"

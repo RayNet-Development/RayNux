@@ -14,6 +14,11 @@ pkgname=(
     raynux-flatpak
     raynux-snap
 )
+# raynux-keyring is only built when the repository key exists
+# (keys/raynux-archive-key.asc, see keys/README.md).
+if [[ -f "$startdir/keys/raynux-archive-key.asc" ]]; then
+    pkgname+=(raynux-keyring)
+fi
 pkgver=0.1.0
 pkgrel=1
 pkgdesc="Raynux configuration packages (based on Arch Linux)"
@@ -95,4 +100,11 @@ package_raynux-snap() {
     depends=(snapd)
     install=raynux-snap.install
     _install snap
+}
+
+package_raynux-keyring() {
+    pkgdesc="Raynux repository signing key for pacman"
+    depends=(pacman)
+    install=raynux-keyring.install
+    make -C "$startdir" DISTRO=arch DESTDIR="$pkgdir" install-keyring
 }

@@ -10,7 +10,9 @@ Raynux is a debloated Linux distribution in three editions:
 
 Raynux is an independent project **based on Debian** and **based on Arch Linux**.
 It is not affiliated with or endorsed by either project and uses neither
-project's logos.
+project's logos. Installed systems identify as Raynux in `/etc/os-release`
+(`ID=raynux`, with `ID_LIKE=debian` or `ID_LIKE=arch`, so tools that look for
+the base distribution keep working).
 
 ## What "debloated" means here
 
@@ -36,6 +38,9 @@ project's logos.
   - `raynux-flatpak`: Flatpak, the Flathub remote (system-wide) and Discover
     with its Flatpak backend, which also serves as a graphical updater.
   - `raynux-snap`: snapd.
+
+  Both come from the Raynux package repository (see below):
+  `sudo apt install raynux-flatpak` or `sudo pacman -S raynux-flatpak`.
 - **PackageKit** is masked on Debian if a dependency pulls it in (via a dpkg
   trigger, once). Installing `raynux-flatpak` unmasks it so Discover works.
   It is masked, not pinned.
@@ -90,13 +95,14 @@ The packages:
 
 | Package | Debian | Arch | Contents |
 |---|---|---|---|
-| `raynux-common` | yes | yes | Debian: unattended-upgrades on. Arch: `raynux-update` + timer. Both: GRUB background |
+| `raynux-common` | yes | yes | Raynux os-release, GRUB background, Raynux repository. Debian: unattended-upgrades on. Arch: `raynux-update` + timer |
 | `raynux-server` | yes | no | SSH/ufw/sysctl hardening for the server edition |
 | `raynux-branding` | yes | yes | icons, wallpaper, look-and-feel, color scheme, SDDM and Plymouth themes |
 | `raynux-desktop-kde` | yes | yes | the curated Plasma desktop (dependencies) + telemetry/Baloo/firewall defaults |
 | `raynux-calamares-config` | yes | yes | Calamares settings, modules, `raynux` branding (live media only) |
 | `raynux-wallpapers-extra` | yes | yes | optional extra wallpapers |
 | `raynux-flatpak`, `raynux-snap` | yes | yes | opt-in meta-packages |
+| `raynux-keyring` | no | yes | pacman key for the Raynux repository (built once the key exists) |
 
 ### Installer (Calamares)
 
@@ -180,7 +186,45 @@ Debian/Arch versions match, and enforces the debloat rules.
 - `build-arch.yml`: builds the Arch package repository and ISO, also on the
   1st of every month, since Arch is rolling.
 
-ISOs and packages are uploaded as workflow artifacts.
+- `publish-repos.yml`: builds, signs and publishes the package
+  repositories to GitHub Pages (on `v*` tags, on demand, and on the 2nd of
+  every month so snapd stays built against current Arch).
+
+ISOs and packages are also uploaded as workflow artifacts.
+
+## Package repositories
+
+Signed repositories on GitHub Pages carry every `raynux-*` package,
+including the opt-ins:
+
+| Base | URL | Configured by |
+|---|---|---|
+| Debian | `https://raynet-development.github.io/RayNux/apt` (suite `trixie`, component `main`) | `raynux-common`: `/etc/apt/sources.list.d/raynux.sources` + `/usr/share/keyrings/raynux-archive-keyring.asc` |
+| Arch | `https://raynet-development.github.io/RayNux/arch/$arch` (`[raynux]`) | the ISO's `/etc/pacman.conf` + `raynux-keyring` |
+
+One-time setup:
+
+1. Run `tools/make-signing-key.sh` on a trusted machine.
+2. Commit `packages/keys/raynux-archive-key.asc` (the public key).
+3. Add the private key file's contents as the repository secret
+   `RAYNUX_SIGNING_KEY`. Keep an offline backup, then delete the file.
+   `.gitignore` keeps `*.private.asc` out of git.
+4. In the repository settings, set **Pages > Source** to **GitHub Actions**.
+5. Run the **Publish package repositories** workflow, or push a `v*` tag.
+
+Until the public key is committed, everything still builds, but installed
+systems get no Raynux repository. Once it is committed, publish the
+repositories **before** building the Debian ISOs: the live build installs
+`raynux-common`, so its `apt-get update` already reads the Raynux
+repository. The signing scripts refuse to sign with a key that does not
+match the committed public key.
+
+The repositories can also be built locally:
+
+```bash
+RAYNUX_SIGNING_KEY="$(cat raynux-archive-key.private.asc)" tools/make-apt-repo.sh out/debian out/site/apt        # on Debian
+RAYNUX_SIGNING_KEY="$(cat raynux-archive-key.private.asc)" tools/make-pacman-repo.sh out/arch-repo out/site/arch # on Arch
+```
 
 ## Branding: how to swap assets
 
@@ -224,6 +268,20 @@ Where the logo shows up:
 
 ## Status
 
-See the commit history for what has been verified. In short, the .debs, the
-Arch packages and all configs are built and checked automatically. The ISOs
-still need to be booted and installed in a VM.
+See the commit history for what has been verified. The .debs, the Arch
+packages and all configs are built and checked automatically. All three
+ISOs build, and both desktop ISOs boot to a live Plasma session in QEMU.
+Installing from the ISOs (Calamares on both bases, the server preseed) still
+needs testing in a VM.
+
+On Debian, Calamares installs GRUB into `/EFI/debian`, because Debian's
+Secure Boot-signed GRUB has that path built in. The firmware boot entry is
+therefore labelled "debian"; the GRUB menu itself shows Raynux.
+
+## License
+
+Raynux's own configuration, scripts and packaging are licensed under the
+GNU General Public License v3.0 or later (see `LICENSE`). The RayNet logo
+and the Raynux wallpaper are RayNet artwork and are not covered by the GPL.
+`raynux.colors` is derived from KDE's Breeze (LGPL-2.0-or-later). The
+generated wordmark uses outlines from Inter (SIL Open Font License 1.1).

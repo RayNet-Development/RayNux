@@ -1,0 +1,122 @@
+name: Publish package repositories
+
+# Builds, signs and publishes the Raynux apt and pacman repositories to
+# GitHub Pages:
+#   https://raynet-development.github.io/RayNux/apt   (Debian, suite trixie)
+#   https://raynet-development.github.io/RayNux/arch  (Arch, [raynux])
+#
+# Setup (once): run tools/make-signing-key.sh, commit
+# packages/keys/raynux-archive-key.asc, add the private key as the secret
+# RAYNUX_SIGNING_KEY, and set Settings > Pages > Source to "GitHub Actions".
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+  schedule:
+    # Arch is rolling: rebuild snapd (for raynux-snap) monthly (2nd, 04:41 UTC).
+    - cron: '41 4 2 * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  apt:
+    name: apt repository
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    env:
+      RAYNUX_SIGNING_KEY: ${{ secrets.RAYNUX_SIGNING_KEY }}
+    steps:
+      - name: Check signing key
+        run: |
+          [ -n "$RAYNUX_SIGNING_KEY" ] || { echo "::error::secret RAYNUX_SIGNING_KEY is not set"; exit 1; }
+      - name: Install tools
+        run: |
+          apt-get update -qq
+          apt-get install -y -qq --no-install-recommends \
+            git ca-certificates build-essential debhelper devscripts apt-utils gnupg
+      - uses: actions/checkout@v4
+      - name: Check public key is committed
+        run: test -f packages/keys/raynux-archive-key.asc
+      - name: Build packages
+        run: tools/build-debs.sh
+      - name: Build and sign repository
+        run: tools/make-apt-repo.sh out/debian out/site/apt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: site-apt
+          path: out/site/apt
+          retention-days: 7
+
+  pacman:
+    name: pacman repository
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    env:
+      RAYNUX_SIGNING_KEY: ${{ secrets.RAYNUX_SIGNING_KEY }}
+    steps:
+      - name: Check signing key
+        run: |
+          [ -n "$RAYNUX_SIGNING_KEY" ] || { echo "::error::secret RAYNUX_SIGNING_KEY is not set"; exit 1; }
+      - name: Install tools
+        run: pacman -Syu --noconfirm --needed base-devel git sudo gnupg
+      - uses: actions/checkout@v4
+      - name: Check public key is committed
+        run: test -f packages/keys/raynux-archive-key.asc
+      - name: Build packages (raynux-*, raynux-keyring, calamares, snapd)
+        run: tools/build-arch-repo.sh
+      - name: Build and sign repository
+        run: tools/make-pacman-repo.sh out/arch-repo out/site/arch
+      - uses: actions/upload-artifact@v4
+        with:
+          name: site-arch
+          path: out/site/arch
+          retention-days: 7
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: [apt, pacman]
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: site-apt
+          path: site/apt
+      - uses: actions/download-artifact@v4
+        with:
+          name: site-arch
+          path: site/arch
+      - name: Add key and index page
+        run: |
+          cp packages/keys/raynux-archive-key.asc site/
+          cat > site/index.html <<'HTML'
+          <!doctype html>
+          <meta charset="utf-8">
+          <title>Raynux package repositories</title>
+          <h1>Raynux package repositories</h1>
+          <p>Raynux is an independent project based on Debian and Arch Linux.</p>
+          <ul>
+            <li><a href="apt/">apt/</a>: Debian, suite <code>trixie</code>, component <code>main</code></li>
+            <li><a href="arch/x86_64/">arch/</a>: pacman repository <code>[raynux]</code></li>
+            <li><a href="raynux-archive-key.asc">raynux-archive-key.asc</a>: signing key</li>
+          </ul>
+          <p>Installed Raynux systems are already configured to use these repositories.</p>
+          HTML
+          touch site/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4

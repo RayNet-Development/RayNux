@@ -1,1 +1,3 @@
 out/
+# Never commit the private signing key.
+*.private.asc
