@@ -1,0 +1,11 @@
+[Trigger]
+Type = Path
+Operation = Install
+Operation = Upgrade
+Target = usr/lib/os-release
+Target = usr/lib/raynux/raynux-os-release
+
+[Action]
+Description = Writing the Raynux os-release...
+When = PostTransaction
+Exec = /usr/share/libalpm/scripts/raynux-os-release

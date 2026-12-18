@@ -1,0 +1,3 @@
+# /usr/lib/os-release is diverted on purpose and generated in postinst from
+# Debian's copy (/usr/lib/os-release.debian), so it is not shipped as a file.
+raynux-common: diversion-for-unknown-file usr/lib/os-release *

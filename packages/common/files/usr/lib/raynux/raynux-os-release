@@ -1,0 +1,42 @@
+#!/bin/sh
+# raynux-os-release SOURCE DEST BASE_ID BASE_NAME
+#
+# Write a Raynux os-release(5) to DEST from the base distribution's file in
+# SOURCE: identity fields become Raynux, ID_LIKE points at the base (so tools
+# that check ID_LIKE=debian/arch keep working), and version fields such as
+# VERSION_ID, VERSION_CODENAME, DEBIAN_VERSION_FULL and BUILD_ID are kept.
+#   Debian: raynux-os-release /usr/lib/os-release.debian /usr/lib/os-release debian Debian
+#   Arch:   raynux-os-release /usr/lib/os-release /usr/lib/os-release arch "Arch Linux"
+set -eu
+
+src="$1"; dest="$2"; base_id="$3"; base_name="$4"
+url="https://github.com/RayNet-Development/RayNux"
+
+[ -r "$src" ] || { echo "raynux-os-release: cannot read $src" >&2; exit 1; }
+
+value() {
+    sed -n "s/^$1=//p" "$src" | head -n1 | sed 's/^"\(.*\)"$/\1/'
+}
+
+version_id="$(value VERSION_ID)"
+if [ -n "$version_id" ]; then
+    pretty="Raynux $version_id (based on $base_name)"
+else
+    pretty="Raynux (based on $base_name)"
+fi
+
+tmp="$(mktemp "${dest}.XXXXXX")"
+{
+    printf 'PRETTY_NAME="%s"\n' "$pretty"
+    printf 'NAME="Raynux"\n'
+    printf 'ID=raynux\n'
+    printf 'ID_LIKE=%s\n' "$base_id"
+    # Keep the base's version information unchanged.
+    grep -E '^(VERSION|VERSION_ID|VERSION_CODENAME|DEBIAN_VERSION_FULL|BUILD_ID|IMAGE_ID|IMAGE_VERSION)=' "$src" || true
+    printf 'HOME_URL="%s"\n' "$url"
+    printf 'SUPPORT_URL="%s"\n' "$url"
+    printf 'BUG_REPORT_URL="%s/issues"\n' "$url"
+    printf 'LOGO=raynet-logo\n'
+} > "$tmp"
+chmod 644 "$tmp"
+mv -f "$tmp" "$dest"

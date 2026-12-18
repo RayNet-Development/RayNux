@@ -1,6 +1,10 @@
 #!/bin/sh
 set -e
 
+if [ "$1" = "configure" ] && [ -r /usr/lib/os-release.debian ]; then
+    /usr/lib/raynux/raynux-os-release /usr/lib/os-release.debian /usr/lib/os-release debian Debian
+fi
+
 # Apply the Raynux GRUB background on an already-installed system. Skipped
 # in image builds (no grub.cfg yet); the installer generates it later.
 if [ "$1" = "configure" ] && [ -e /boot/grub/grub.cfg ] && command -v update-grub >/dev/null 2>&1; then

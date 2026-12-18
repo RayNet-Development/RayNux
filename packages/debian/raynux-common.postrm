@@ -1,0 +1,13 @@
+#!/bin/sh
+set -e
+
+# Give /usr/lib/os-release back to base-files.
+if [ "$1" = "remove" ] || [ "$1" = "abort-install" ] || [ "$1" = "disappear" ]; then
+    rm -f /usr/lib/os-release
+    dpkg-divert --package raynux-common --remove --rename \
+        --divert /usr/lib/os-release.debian /usr/lib/os-release
+fi
+
+#DEBHELPER#
+
+exit 0

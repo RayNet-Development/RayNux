@@ -1,0 +1,14 @@
+#!/bin/sh
+set -e
+
+# Raynux identifies itself in os-release(5). base-files owns
+# /usr/lib/os-release, so move Debian's copy aside; postinst generates the
+# Raynux file from it (and apt regenerates it when base-files is upgraded).
+if [ "$1" = "install" ] || [ "$1" = "upgrade" ]; then
+    dpkg-divert --package raynux-common --add --rename \
+        --divert /usr/lib/os-release.debian /usr/lib/os-release
+fi
+
+#DEBHELPER#
+
+exit 0
