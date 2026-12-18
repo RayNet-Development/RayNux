@@ -1,15 +1,15 @@
 #!/bin/sh
-# raynux-os-release SOURCE DEST BASE_ID BASE_NAME
+# raynux-os-release SOURCE DEST BASE_ID BASE_NAME RAYNUX_NAME
 #
 # Write a Raynux os-release(5) to DEST from the base distribution's file in
 # SOURCE: identity fields become Raynux, ID_LIKE points at the base (so tools
 # that check ID_LIKE=debian/arch keep working), and version fields such as
 # VERSION_ID, VERSION_CODENAME, DEBIAN_VERSION_FULL and BUILD_ID are kept.
-#   Debian: raynux-os-release /usr/lib/os-release.debian /usr/lib/os-release debian Debian
-#   Arch:   raynux-os-release /usr/lib/os-release /usr/lib/os-release arch "Arch Linux"
+#   Debian: raynux-os-release /usr/lib/os-release.debian /usr/lib/os-release debian Debian "Raynux Stable"
+#   Arch:   raynux-os-release /usr/lib/os-release /usr/lib/os-release arch "Arch Linux" "Raynux Rolling"
 set -eu
 
-src="$1"; dest="$2"; base_id="$3"; base_name="$4"
+src="$1"; dest="$2"; base_id="$3"; base_name="$4"; name="$5"
 url="https://github.com/RayNet-Development/RayNux"
 
 [ -r "$src" ] || { echo "raynux-os-release: cannot read $src" >&2; exit 1; }
@@ -20,15 +20,15 @@ value() {
 
 version_id="$(value VERSION_ID)"
 if [ -n "$version_id" ]; then
-    pretty="Raynux $version_id (based on $base_name)"
+    pretty="$name $version_id (based on $base_name)"
 else
-    pretty="Raynux (based on $base_name)"
+    pretty="$name (based on $base_name)"
 fi
 
 tmp="$(mktemp "${dest}.XXXXXX")"
 {
     printf 'PRETTY_NAME="%s"\n' "$pretty"
-    printf 'NAME="Raynux"\n'
+    printf 'NAME="%s"\n' "$name"
     printf 'ID=raynux\n'
     printf 'ID_LIKE=%s\n' "$base_id"
     # Keep the base's version information unchanged.

@@ -10,9 +10,17 @@ Raynux is a debloated Linux distribution in three editions:
 
 Raynux is an independent project **based on Debian** and **based on Arch Linux**.
 It is not affiliated with or endorsed by either project and uses neither
-project's logos. Installed systems identify as Raynux in `/etc/os-release`
-(`ID=raynux`, with `ID_LIKE=debian` or `ID_LIKE=arch`, so tools that look for
-the base distribution keep working).
+project's logos.
+
+The two bases are named after their release model, and installed systems
+identify that way in `/etc/os-release` (and in the installer):
+
+| Base | os-release `NAME` | `PRETTY_NAME` example | `ID` / `ID_LIKE` |
+|---|---|---|---|
+| Debian (Server, Desktop) | Raynux Stable | Raynux Stable 13 (based on Debian) | `raynux` / `debian` |
+| Arch (Desktop) | Raynux Rolling | Raynux Rolling (based on Arch Linux) | `raynux` / `arch` |
+
+`ID_LIKE` keeps tools that look for the base distribution working.
 
 ## What "debloated" means here
 

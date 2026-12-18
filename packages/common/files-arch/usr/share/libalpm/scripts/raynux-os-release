@@ -3,4 +3,4 @@
 # Runs after every install/upgrade of filesystem or raynux-common; the
 # rewrite is idempotent. `pacman -Qkk filesystem` will report the file as
 # modified, which is expected.
-exec /usr/lib/raynux/raynux-os-release /usr/lib/os-release /usr/lib/os-release arch "Arch Linux"
+exec /usr/lib/raynux/raynux-os-release /usr/lib/os-release /usr/lib/os-release arch "Arch Linux" "Raynux Rolling"

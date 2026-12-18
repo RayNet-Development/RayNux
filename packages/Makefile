@@ -21,9 +21,11 @@ PACKAGES := common server branding desktop-kde calamares-config wallpapers-extra
 ifeq ($(DISTRO),debian)
 INITRAMFS_CFG := initramfscfg
 INITRAMFS     := initramfs
+RAYNUX_NAME   := Raynux Stable
 else ifeq ($(DISTRO),arch)
 INITRAMFS_CFG := initcpiocfg
 INITRAMFS     := initcpio
+RAYNUX_NAME   := Raynux Rolling
 else
 $(error DISTRO must be debian or arch)
 endif
@@ -64,6 +66,8 @@ $(addprefix install-,$(PACKAGES)): install-%:
 	@if [ "$*" = calamares-config ]; then \
 	    sed -i -e 's/^  - "@INITRAMFS_CFG@"$$/  - $(INITRAMFS_CFG)/' -e 's/^  - "@INITRAMFS@"$$/  - $(INITRAMFS)/' \
 	        "$(DESTDIR)/etc/calamares/settings.conf"; \
+	    sed -i 's/@RAYNUX_NAME@/$(RAYNUX_NAME)/g' \
+	        "$(DESTDIR)/usr/share/calamares/branding/raynux/branding.desc"; \
 	fi
 
 # Arch only: pacman keyring for the hosted [raynux] repository.

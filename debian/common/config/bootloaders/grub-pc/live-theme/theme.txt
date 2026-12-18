@@ -1,7 +1,7 @@
 desktop-image: "../splash.png"
 title-color: "#ffffff"
 title-font: "Unifont Regular 16"
-title-text: "Raynux"
+title-text: "Raynux Stable"
 message-font: "Unifont Regular 16"
 terminal-font: "Unifont Regular 16"
 
