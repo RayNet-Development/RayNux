@@ -195,8 +195,10 @@ Debian/Arch versions match, and enforces the debloat rules.
   1st of every month, since Arch is rolling.
 
 - `publish-repos.yml`: builds, signs and publishes the package
-  repositories to GitHub Pages (on `v*` tags, on demand, and on the 2nd of
-  every month so snapd stays built against current Arch).
+  repositories to GitHub Pages from `main`: when `packages/VERSION` changes,
+  on demand, and on the 2nd of every month so snapd stays built against
+  current Arch. (Not on tags: the `github-pages` environment only accepts
+  deployments from `main`.)
 
 ISOs and packages are also uploaded as workflow artifacts.
 
@@ -224,8 +226,8 @@ git commit -am "Release 0.3.0" && git push
 git tag v0.3.0 && git push origin v0.3.0
 ```
 
-The tag builds all three ISOs, publishes the package repositories, and
-attaches the ISOs plus `SHA256SUMS-debian.txt` / `SHA256SUMS-arch.txt` to a
+Pushing the version bump to `main` publishes the package repositories; the
+tag builds all three ISOs and attaches them plus `SHA256SUMS-debian.txt` / `SHA256SUMS-arch.txt` to a
 GitHub Release named "Raynux v0.3.0". Tag builds stop early if the tag does
 not match `packages/VERSION`. GitHub limits release files to 2 GiB; the
 Arch ISO is just under that (about 2.06 GB), so keep an eye on its size.
@@ -252,7 +254,8 @@ One-time setup:
    `RAYNUX_SIGNING_KEY`. Keep an offline backup, then delete the file.
    `.gitignore` keeps `*.private.asc` out of git.
 4. In the repository settings, set **Pages > Source** to **GitHub Actions**.
-5. Run the **Publish package repositories** workflow, or push a `v*` tag.
+5. Run the **Publish package repositories** workflow on `main` (it also
+   runs by itself whenever `packages/VERSION` changes on `main`).
 
 Until the public key is committed, everything still builds, but installed
 systems get no Raynux repository. Once it is committed, publish the

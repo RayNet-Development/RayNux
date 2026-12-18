@@ -9,9 +9,15 @@ name: Publish package repositories
 # packages/keys/raynux-archive-key.asc, add the private key as the secret
 # RAYNUX_SIGNING_KEY, and set Settings > Pages > Source to "GitHub Actions".
 
+# Publishing always runs on main: the github-pages environment only allows
+# deployments from main (runs started by a tag run "on" the tag and are
+# refused). It runs when a release bumps packages/VERSION, monthly, or by
+# hand (Actions > Publish package repositories > Run workflow, on main).
 on:
   push:
-    tags: ['v*']
+    branches: [main]
+    paths:
+      - packages/VERSION
   workflow_dispatch:
   schedule:
     # Arch is rolling: rebuild snapd (for raynux-snap) monthly (2nd, 04:41 UTC).
