@@ -1,3 +1,7 @@
 # /usr/lib/os-release is diverted on purpose and generated in postinst from
 # Debian's copy (/usr/lib/os-release.debian), so it is not shipped as a file.
 raynux-common: diversion-for-unknown-file usr/lib/os-release *
+
+# raynux-common is Raynux's distribution configuration package: adding the
+# Raynux repository (signed, see packages/keys/) is its purpose.
+raynux-common: package-installs-apt-sources [etc/apt/sources.list.d/raynux.sources]
